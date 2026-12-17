@@ -1,0 +1,527 @@
+{
+  "p4": {
+    "tool": [
+      "Tool: esp-idf-sbom-1.5.0"
+    ],
+    "packages": [
+      {
+        "name": "project-dieselheizung-fw",
+        "versionInfo": "2026.11.01-test7",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-2-Clause-Views AND BSD-3-Clause AND CC0-1.0 AND ISC AND MIT"
+      },
+      {
+        "name": "esp-idf",
+        "versionInfo": "5.5.5",
+        "licenseDeclared": "Apache-2.0",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "toolchain-riscv32-esp-elf",
+        "versionInfo": "esp-14.2.0_20260121",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-2-Clause-Views AND BSD-3-Clause"
+      },
+      {
+        "name": "component-app_update",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-bluewire",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-board_i2c",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-bootloader_support",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-console",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "argtable3",
+        "versionInfo": "3.2.2",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "BSD-3-Clause"
+      },
+      {
+        "name": "component-cxx",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-display",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-ds3231",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-efuse",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-esp-tls",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_app_format",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_common",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_gpio",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_i2c",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_jpeg",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_ledc",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_ppa",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_sdmmc",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_spi",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-esp_driver_uart",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_driver_usb_serial_jtag",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_eth",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0 AND MIT"
+      },
+      {
+        "name": "component-esp_event",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_http_server",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_hw_support",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_lcd",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_mm",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_netif",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_partition",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-esp_pm",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-esp_psram",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_ringbuf",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_rom",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_security",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_system",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_timer",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-esp_vfs_console",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-espressif__avi_player",
+        "versionInfo": "2.0.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-espressif__esp_hosted",
+        "versionInfo": "2.12.11",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-espressif__esp_lcd_touch",
+        "versionInfo": "1.2.1",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-espressif__esp_lcd_touch_gt911",
+        "versionInfo": "1.2.0~3",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-espressif__esp_wifi_remote",
+        "versionInfo": "1.6.3",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-espressif__mdns",
+        "versionInfo": "1.11.3",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-freertos",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND MIT"
+      },
+      {
+        "name": "freertos",
+        "versionInfo": "10.5.1",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND MIT"
+      },
+      {
+        "name": "component-hal",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-heap",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "submodule-heap-tlsf",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "BSD-3-Clause"
+      },
+      {
+        "name": "HTTP Parser",
+        "versionInfo": "2.7.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-json",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "cjson",
+        "versionInfo": "1.7.19",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-log",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-lvgl__lvgl",
+        "versionInfo": "9.5.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND ISC AND MIT AND (CC0-1.0 OR WTFPL)"
+      },
+      {
+        "name": "component-lwip",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause"
+      },
+      {
+        "name": "lwip",
+        "versionInfo": "2.2.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-main",
+        "versionInfo": "2026.11.01-test7",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-mqtt",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "submodule-mqtt-esp-mqtt",
+        "versionInfo": "1.0.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause"
+      },
+      {
+        "name": "esp_libc",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-2-Clause-Views AND CC0-1.0"
+      },
+      {
+        "name": "newlib",
+        "versionInfo": "4.3.0",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-nvs_flash",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-nvs_sec_provider",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-pthread",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-riscv",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-sdmmc",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND ISC"
+      },
+      {
+        "name": "component-sht_sensor",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "component-soc",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-spi_flash",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-tcp_transport",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-vfs",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      }
+    ]
+  },
+  "bootloader": {
+    "tool": [
+      "Tool: esp-idf-sbom-1.5.0"
+    ],
+    "packages": [
+      {
+        "name": "project-bootloader",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause AND CC0-1.0"
+      },
+      {
+        "name": "esp-idf",
+        "versionInfo": "5.5.5",
+        "licenseDeclared": "Apache-2.0",
+        "licenseConcluded": "NOASSERTION"
+      },
+      {
+        "name": "toolchain-riscv32-esp-elf",
+        "versionInfo": "esp-14.2.0_20260121",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-2-Clause-Views AND BSD-3-Clause"
+      },
+      {
+        "name": "component-bootloader_support",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-efuse",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-esp_bootloader_format",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_hw_support",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-esp_rom",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND BSD-3-Clause AND CC0-1.0"
+      },
+      {
+        "name": "component-hal",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND CC0-1.0"
+      },
+      {
+        "name": "component-log",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0 AND (CC0-1.0 OR Unlicense)"
+      },
+      {
+        "name": "component-main",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      },
+      {
+        "name": "component-riscv",
+        "versionInfo": "v5.5.5",
+        "licenseDeclared": "NOASSERTION",
+        "licenseConcluded": "Apache-2.0"
+      }
+    ]
+  }
+}

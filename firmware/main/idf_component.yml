@@ -1,0 +1,19 @@
+dependencies:
+  idf: ">=5.5"
+  # WLAN auf dem P4 laeuft ueber den ESP32-C6 (ESP-Hosted). esp_wifi_remote
+  # bildet die gewohnte esp_wifi_* API nach, esp_hosted ist der SDIO-Transport.
+  # Versionen vom Solver zur IDF v5.5 aufloesen lassen; danach aus
+  # dependencies.lock pinnen, sobald die C6-Slave-FW-Kompatibilitaet steht.
+  espressif/esp_wifi_remote: "*"
+  espressif/esp_hosted: "*"
+  # mDNS: das Geraet heisst im Netz "dieselheizung.local" und kuendigt
+  # _dieselheizung._tcp an, damit App und Raumsensor es selbst finden.
+  espressif/mdns: "^1"
+  # Boot-Animation: AVI-Demuxer; die JPEG-Frames dekodiert der
+  # Hardware-Decoder des P4 (esp_driver_jpeg).
+  espressif/avi_player: "*"
+  # LVGL-Oberflaeche auf dem MIPI-DSI-Panel.
+  espressif/esp_lvgl_port:
+    version: "^2"
+    public: true
+  lvgl/lvgl: "^9"

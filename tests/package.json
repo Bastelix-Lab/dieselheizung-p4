@@ -1,0 +1,8 @@
+{
+  "name": "dieselheizung-web-tests",
+  "private": true,
+  "description": "Browser-DOM fuer Offline-Tests der eingebetteten Oberflaeche",
+  "devDependencies": {
+    "jsdom": "29.1.1"
+  }
+}

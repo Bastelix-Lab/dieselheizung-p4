@@ -1,0 +1,68 @@
+// Kopiere diese Datei nach app_config.h und trage deine Werte ein.
+// app_config.h ist in .gitignore (kann Zugangsdaten enthalten).
+#pragma once
+
+// --- WLAN ------------------------------------------------------------------
+// Hier stehen ABSICHTLICH keine WLAN-Zugangsdaten. Das Geraet spannt beim
+// ersten Start seinen eigenen Hotspot auf; dort verbindest du dich, die Seite
+// kommt von selbst hoch, und du traegst dein Netz ein. Die Zugangsdaten
+// liegen danach im Flash-Speicher des Geraets (NVS), nicht in der Firmware —
+// ein Netzwechsel kostet also kein erneutes Flashen.
+//
+// Trag sie auch nicht nachtraeglich hier ein: einkompilierte Strings landen
+// im fertigen Binary und lassen sich mit "strings firmware.bin" auslesen.
+// Wer eine .bin zum Flashen weitergibt, wuerde sein WLAN-Passwort mitgeben.
+
+// Zugang zum geraeteeigenen Hotspot (Einrichtung und Rueckfall, wenn das
+// gespeicherte Netz nicht erreichbar ist). WPA2 verlangt mindestens
+// 8 Zeichen. Wird auf der Weboberflaeche angezeigt.
+//
+// KENNWORT VOR DEM FLASHEN AENDERN: Die Vorgabe steht oeffentlich im
+// Repository, und wer im Hotspot ist, kann die Heizung starten und stoppen.
+// Der Hotspot laeuft auch im Heimnetzbetrieb unsichtbar weiter. Raumfuehler
+// und Tankwaage, die den Hotspot nutzen, brauchen dasselbe Kennwort.
+#define APP_AP_SSID        "Dieselheizung"
+#define APP_AP_PASS        "heizung12"
+
+// --- Betriebsparameter der Heizung -----------------------------------------
+// ACHTUNG, HEIZUNGSSPEZIFISCH: Diese Werte bestimmen das Gemisch und damit
+// die Verbrennung. Sie sind KEINE allgemeinen Vorgaben — sie stehen im
+// geschuetzten Menue des Originaldisplays und unterscheiden sich von Geraet
+// zu Geraet.
+//
+// Sie gehen in jedem Frame mit. Im Normalbetrieb (Startbyte 0x78) ignoriert
+// die Heizung Pumpen- und Geblaesegrenzen und die Spannung und arbeitet mit
+// ihren eigenen gespeicherten Werten. Erst nach einer Aenderung am Geraet
+// gehen zehn Frames mit 0x76 raus, dann uebernimmt und speichert sie alles
+// dauerhaft. Fuer Drehzahlsensor (SN) und Gluehkerzenstufe (PF) nennt die
+// Protokollbeschreibung diese Ausnahme nicht: Sie koennen ab dem ersten Frame
+// wirken und muessen schon vor dem Anschliessen stimmen.
+//
+// So ermittelst du die Werte DEINER Heizung, bevor du diesen Controller
+// anschliesst: im geschuetzten Menue des Original-Displays ablesen (siehe
+// unten) oder mit esphome/sniffer-diagnose.yaml die Frames mitlesen.
+// Anleitung: docs/NACHBAU.md, Abschnitt 4 und 5.
+//
+// Die Pumpengrenzen lassen sich spaeter auch ueber die Weboberflaeche
+// nachjustieren; die Werte hier sind nur die Vorgabe beim ersten Start.
+// Was im geschuetzten Menue (PIN 1688) welchem Wert entspricht:
+//   "P x.x Hz" (kleiner Wert)  -> APP_PUMP_MIN_DHZ, in 0,1 Hz  (1,6 Hz = 16)
+//   "P x.x Hz" (groesser Wert) -> APP_PUMP_MAX_DHZ
+//   "xxxx RPM" (kleiner Wert)  -> APP_FAN_MIN_RPM
+//   "xxxx RPM" (groesser Wert) -> APP_FAN_MAX_RPM
+//   "U-12" / "U-24"            -> APP_VOLTAGE_DV 120 bzw. 240
+//   "SN-1" / "SN-2"            -> APP_FAN_SENSOR 1 bzw. 2
+//   "PF-1" .. "PF-6"           -> APP_GLOW_POWER 1..6
+// Die hier eingetragenen Werte sind nur die Vorgabe beim ALLERERSTEN Start;
+// danach zaehlt, was im Geraet gespeichert ist. Wer die Werte lieber am
+// Geraet eintippt, kann diesen Block so lassen wie er ist.
+#define APP_PUMP_MIN_DHZ   16     // 1,6 Hz
+#define APP_PUMP_MAX_DHZ   55     // 5,5 Hz
+#define APP_FAN_MIN_RPM    1680
+#define APP_FAN_MAX_RPM    4500
+#define APP_VOLTAGE_DV     120    // 0,1 V — 120 = 12 V, 240 = 24 V
+#define APP_FAN_SENSOR     1      // Menuepunkt SN-1 / SN-2
+#define APP_GLOW_POWER     5      // Menuepunkt PF-1 .. PF-6
+
+#define APP_SOLL_DEFAULT   22     // °C beim Boot
+#define APP_IST_DEFAULT    21     // °C (Tischtest ohne Sensor)

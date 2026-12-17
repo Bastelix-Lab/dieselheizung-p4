@@ -1,0 +1,354 @@
+# =====================================================================
+# Heizungs-Emulator: ein ESP32 spielt Dieselheizung
+#
+# Zweck: Antwortet dem Original-Display auf jeden Controller-Frame mit
+# einem gültigen Antwort-Frame (CRC-16/MODBUS, MSB zuerst) und simuliert
+# den Betriebszustand (Start → Vorglühen → Zünden → Läuft → Nachlauf).
+# Wenn das Display sein E-07 verliert und Werte anzeigt, ist unsere
+# Frame- und CRC-Implementierung bewiesen — der Kern des späteren
+# Ersatz-Controllers, nur in Gegenrichtung.
+#
+# Verdrahtung (zusätzlich zum Sniffer-Aufbau):
+#   +5 V ── 10k ── blaue Leitung          (Pull-up, ersetzt den in der ECU)
+#   blaue Leitung ──▶|── GPIO32 (TX)      (1N4148: Anode an blau,
+#                                          Kathode/Ring an GPIO32 —
+#                                          Open-Drain: TX low zieht die
+#                                          Leitung runter, TX high gibt
+#                                          sie an den Pull-up frei)
+#   RX bleibt wie beim Sniffer: blau ── 680Ω ── 10k ── GPIO33, 20k n. GND
+#
+# Protokoll (nach Ray Jones, Protokollbeschreibung V9; am Original-Display
+# live verifiziert):
+#   Controller → Heizung: 24 Bytes "76|78 16", Byte 2 = Kommando
+#     (A0 Start, 05 Stop), Byte 3 Ist-Temp, Byte 4 Soll-Temp
+#   Heizung → Controller: 24 Bytes "76 16", Byte 2 = RunState,
+#     Byte 3 On/Off, 4/5 Spannung 0,1V, 6/7 Lüfter-RPM, 8/9 Lüfter-V,
+#     10/11 Wärmetauscher °C, 12/13 Glühkerze V, 14/15 Glühkerze 10mA,
+#     16 Pumpe 0,1Hz, 17 Fehler, 19 Fixmodus-Pumpe, 20 = 0x64
+#   CRC-16/MODBUS über Bytes 0..21, Byte 22 = MSB, Byte 23 = LSB
+#   Eigenes TX-Echo kommt über RX zurück → wird per Vergleich verworfen.
+# =====================================================================
+
+substitutions:
+  device_name: dieselheizung-emulator
+  friendly_name: Dieselheizung Emulator
+
+esphome:
+  name: ${device_name}
+  includes:
+    - ../emulator/regelung.h
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid        # Heimnetz (siehe secrets.yaml)
+      password: !secret wifi_password
+    - ssid: !secret wifi_ssid_2      # optionales Zweitnetz
+      password: !secret wifi_password_2
+  reboot_timeout: 0s
+  ap:
+    ssid: "Diesel-Emulator Fallback"
+
+captive_portal:
+
+web_server:
+  port: 80
+
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+logger:
+  level: DEBUG
+  baud_rate: 115200
+
+uart:
+  id: heater_uart
+  rx_pin: GPIO33
+  tx_pin: GPIO32
+  baud_rate: 25000
+  rx_buffer_size: 512
+
+globals:
+  - id: rx_buf
+    type: std::vector<uint8_t>
+  - id: last_tx
+    type: std::vector<uint8_t>
+  - id: run_state          # RunState wie im Rx-Frame (0/2/4/5/7/8)
+    type: uint8_t
+    initial_value: '0'
+  - id: state_since
+    type: uint32_t
+    initial_value: '0'
+  - id: body_temp          # simulierte Wärmetauscher-Temperatur
+    type: float
+    initial_value: '20.0'
+  - id: room_temp          # simulierte Raumtemperatur für die Regelung
+    type: float
+    initial_value: '20.0'
+  - id: cur_demand         # aktuelle Regel-Anforderung 0..1
+    type: float
+    initial_value: '0.0'
+  - id: fest_hz_aktiv      # Byte 13 des letzten Controller-Frames war 0xCD
+    type: bool
+    initial_value: 'false'
+
+text_sensor:
+  - platform: template
+    name: "${friendly_name} Zustand"
+    id: state_text
+  - platform: template
+    name: "${friendly_name} Letzter Controller-Frame"
+    id: last_ctrl_hex
+    icon: "mdi:hexadecimal"
+  # Meldet, ob der Controller einen Frame schickt, den so auch ein
+  # Original-Bedienteil senden wuerde. Ohne diese Pruefung laufen
+  # Tischtests gruen durch, obwohl die Bytes 11..21 leer sind — und
+  # genau die uebernimmt eine echte Heizung in ihr EEPROM.
+  - platform: template
+    name: "${friendly_name} Frame-Pruefung"
+    id: frame_pruefung
+    icon: "mdi:clipboard-check"
+
+sensor:
+  - platform: template
+    name: "${friendly_name} Soll-Temperatur"
+    id: soll_temp
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+  - platform: template
+    name: "${friendly_name} Wärmetauscher (simuliert)"
+    id: sim_body_temp
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+  - platform: template
+    name: "${friendly_name} Raum (simuliert)"
+    id: sim_room_temp
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+  - platform: template
+    name: "${friendly_name} Pumpe (simuliert)"
+    id: sim_pump
+    unit_of_measurement: "Hz"
+    accuracy_decimals: 1
+  - platform: wifi_signal
+    name: "${friendly_name} WiFi Signal"
+    update_interval: 60s
+
+binary_sensor:
+  - platform: status
+    name: "${friendly_name} Online"
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          auto crc16 = [](const uint8_t *d, size_t n) -> uint16_t {
+            uint16_t crc = 0xFFFF;
+            for (size_t i = 0; i < n; i++) {
+              crc ^= d[i];
+              for (int b = 0; b < 8; b++)
+                crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : crc >> 1;
+            }
+            return crc;
+          };
+          auto hexdump = [](const uint8_t *d, size_t n) -> std::string {
+            std::string s; char t[4];
+            for (size_t i = 0; i < n; i++) { sprintf(t, "%02X ", d[i]); s += t; }
+            return s;
+          };
+
+          // --- Empfangene Bytes einsammeln ---
+          uint8_t b;
+          while (id(heater_uart).available())
+            if (id(heater_uart).read_byte(&b)) id(rx_buf).push_back(b);
+
+          // --- Frames aus dem Puffer parsen ---
+          auto &buf = id(rx_buf);
+          while (buf.size() >= 24) {
+            // Auf Frame-Anfang synchronisieren
+            if (!((buf[0] == 0x76 || buf[0] == 0x78) && buf[1] == 0x16)) {
+              buf.erase(buf.begin());
+              continue;
+            }
+            uint16_t crc = crc16(buf.data(), 22);
+            if (buf[22] != (crc >> 8) || buf[23] != (crc & 0xFF)) {
+              ESP_LOGW("emu", "CRC-Fehler, resync: %s", hexdump(buf.data(), 24).c_str());
+              buf.erase(buf.begin());
+              continue;
+            }
+            std::vector<uint8_t> frame(buf.begin(), buf.begin() + 24);
+            buf.erase(buf.begin(), buf.begin() + 24);
+
+            // Eigenes TX-Echo verwerfen
+            if (frame == id(last_tx)) continue;
+
+            // --- Gültiger Controller-Frame ---
+            ESP_LOGI("emu", "CTRL: %s", hexdump(frame.data(), 24).c_str());
+            id(last_ctrl_hex).publish_state(hexdump(frame.data(), 24).substr(0, 250));
+
+            // --- Plausibilitätsprüfung des Controller-Frames ---
+            // Eine echte Heizung übernimmt bei Startbyte 0x76 Teile des
+            // Frames dauerhaft in ihr EEPROM. Ein Emulator, der alles
+            // schluckt, ist als Prüfstand wertlos — deshalb meckert er hier
+            // über alles, was ein Original-Bedienteil nie senden würde.
+            {
+              std::string maengel;
+              auto ruege = [&](const char *txt) {
+                if (!maengel.empty()) maengel += "; ";
+                maengel += txt;
+              };
+              if (frame[11] != 0x78 && frame[11] != 0xF0)
+                ruege("Byte 11 Betriebsspannung weder 12,0 V (0x78) noch 24,0 V (0xF0)");
+              if (frame[12] != 0x01 && frame[12] != 0x02)
+                ruege("Byte 12 Drehzahlsensor weder SN-1 noch SN-2");
+              if (frame[13] != 0x32 && frame[13] != 0xCD)
+                ruege("Byte 13 Betriebsart weder Thermostat (0x32) noch Fest-Hz (0xCD)");
+              if (frame[14] != 0x08)
+                ruege("Byte 14 untere Temperaturgrenze ist nicht 8 C");
+              if (frame[15] != 0x23)
+                ruege("Byte 15 obere Temperaturgrenze ist nicht 35 C");
+              if (frame[16] < 1 || frame[16] > 6)
+                ruege("Byte 16 Gluehkerzenleistung ausserhalb PF-1..PF-6");
+              if (frame[18] == 0 && frame[19] == 0)
+                ruege("Bytes 18/19 leer (Original sendet 0x012C bzw. 0xEB47)");
+              if (frame[20] == 0 && frame[21] == 0)
+                ruege("Bytes 20/21 Hoehe leer (Original ohne Barometer sendet 3500)");
+              if (frame[5] == 0 || frame[6] <= frame[5])
+                ruege("Bytes 5/6 Pumpengrenzen unplausibel");
+              if (((frame[7] << 8) | frame[8]) == 0 ||
+                  ((frame[9] << 8) | frame[10]) <= ((frame[7] << 8) | frame[8]))
+                ruege("Bytes 7..10 Lueftergrenzen unplausibel");
+
+              if (maengel.empty()) {
+                if (id(frame_pruefung).state != "in Ordnung")
+                  id(frame_pruefung).publish_state("in Ordnung");
+              } else {
+                ESP_LOGE("emu", "FRAME UNVOLLSTAENDIG: %s", maengel.c_str());
+                if (id(frame_pruefung).state != maengel)
+                  id(frame_pruefung).publish_state(maengel.substr(0, 250));
+              }
+            }
+            if (id(soll_temp).state != frame[4]) id(soll_temp).publish_state(frame[4]);
+
+            uint8_t cmd = frame[2];
+            uint32_t now = millis();
+            if (cmd == 0xA0 && id(run_state) == 0) {
+              id(run_state) = 2; id(state_since) = now;   // Vorglühen
+              ESP_LOGI("emu", "START-Befehl -> Vorgluehen");
+            } else if (cmd == 0x05 && id(run_state) >= 2 && id(run_state) <= 5) {
+              id(run_state) = 7; id(state_since) = now;   // Nachglühen
+              ESP_LOGI("emu", "STOP-Befehl -> Nachlauf");
+            }
+
+            // ECU-Modell: 0x78 ignoriert die uebermittelten Gemischgrenzen.
+            // Die Referenzwerte entsprechen diesem Pruefstand. Dies ist eine
+            // bewusste Vereinfachung, keine Messung einer echten Verbrennung.
+            static emulator_regler_t regler = { 11, 54, 1500, 4300, true };
+            emulator_parameter(&regler, frame.data());
+            const uint8_t min_pump = regler.pump_min, max_pump = regler.pump_max;
+            const uint16_t min_fan = regler.fan_min, max_fan = regler.fan_max;
+            const bool fest_hz = frame[13] == 0xCD;
+            const float demand = emulator_anforderung(&regler, frame.data());
+            id(cur_demand) = demand;
+            id(fest_hz_aktiv) = fest_hz;
+
+            // --- Antwort-Frame bauen ---
+            uint8_t rs = id(run_state);
+            float bt = id(body_temp);
+            uint16_t volt = 123;                                   // 12,3 V
+            uint16_t fan  = rs == 2 ? 1500 :
+                            rs == 4 ? max_fan :
+                            rs == 5 ? (uint16_t)(min_fan + demand * (max_fan - min_fan)) :
+                            rs == 7 ? 2000 : rs == 8 ? 3000 : 0;
+            uint16_t fanv = fan ? volt : 0;
+            uint16_t glowv = (rs == 2 || rs == 7) ? 110 : 0;       // 11,0 V
+            uint16_t glowi = (rs == 2 || rs == 7) ? 650 : 0;       // 6,5 A
+            uint8_t  pump  = rs == 4 ? max_pump :
+                             rs == 5 ? (uint8_t)(min_pump + demand * (max_pump - min_pump)) :
+                             (rs == 0 && frame[17] == 0x5A) ? min_pump : 0;
+
+            // Rx-Byte 19: die Heizung rechnet den Sollwert aus Byte 4 auf die
+            // Foerderrate um und meldet sie zurueck — das Original-Bedienteil
+            // liest daraus seine Hz-Anzeige (Protokolldoku, Rx Byte[19]:
+            // "Desired Hz is not sent by the controller directly, it is
+            // calculated as shown above and fed back"). Gilt unabhaengig
+            // davon, ob die Heizung gerade laeuft.
+            int sb19 = frame[4];
+            if (sb19 < 8)  sb19 = 8;
+            if (sb19 > 35) sb19 = 35;
+            uint8_t fix_hz = (uint8_t)(min_pump +
+                             (sb19 - 8) * (max_pump - min_pump) / 27);
+            uint8_t resp[24] = {
+              0x76, 0x16, rs,
+              (uint8_t)(rs >= 1 && rs <= 5 ? 1 : 0),               // On/Off
+              (uint8_t)(volt >> 8), (uint8_t)volt,
+              (uint8_t)(fan >> 8), (uint8_t)fan,
+              (uint8_t)(fanv >> 8), (uint8_t)fanv,
+              (uint8_t)(((uint16_t) bt) >> 8), (uint8_t)((uint16_t) bt),
+              (uint8_t)(glowv >> 8), (uint8_t)glowv,
+              (uint8_t)(glowi >> 8), (uint8_t)glowi,
+              pump,
+              // Byte 17: 0 = kein Fehler und steht, 1 = kein Fehler und
+              // laeuft. Der Emulator sendete hier immer 0 — damit blieb
+              // verdeckt, dass die Auswertung im Controller die 1 als Fehler
+              // nahm. Jetzt bildet er die echte Heizung nach, sonst prueft
+              // der Pruefstand am Ziel vorbei.
+              (uint8_t)(rs >= 1 && rs <= 5 ? 1 : 0),
+              0x00,
+              fix_hz,                                              // Fixmodus-Anzeige
+              0x64, 0x00
+            };
+            uint16_t rcrc = crc16(resp, 22);
+            resp[22] = rcrc >> 8; resp[23] = rcrc & 0xFF;
+            delay(3);                                              // ~Heizungs-Timing
+            id(heater_uart).write_array(resp, 24);
+            id(last_tx).assign(resp, resp + 24);
+            ESP_LOGI("emu", "EMU : %s", hexdump(resp, 24).c_str());
+          }
+          if (buf.size() > 96) buf.clear();   // Notbremse gegen Müll
+
+          // --- Zustandsmaschine + Temperatur-Simulation ---
+          uint32_t now = millis();
+          uint32_t held = now - id(state_since);
+          uint8_t rs = id(run_state);
+          if      (rs == 2 && held > 8000)  { id(run_state) = 4; id(state_since) = now; }
+          else if (rs == 4 && held > 8000)  { id(run_state) = 5; id(state_since) = now; }
+          else if (rs == 7 && held > 8000)  { id(run_state) = 8; id(state_since) = now; }
+          else if (rs == 8 && held > 10000 && id(body_temp) < 55.0f) {
+            id(run_state) = 0; id(state_since) = now;
+          }
+          // Wärmetauscher: heizt in 4/5 lastabhängig, kühlt sonst auf 20 °C
+          float target = (rs == 4 || rs == 5)
+                           ? 80.0f + 40.0f * id(cur_demand) : 20.0f;
+          id(body_temp) += (target - id(body_temp)) * 0.0005f;
+          // Raum: erwärmt sich beim Heizen (lastabhängig), kühlt sonst langsam ab
+          if (rs == 4 || rs == 5)
+            id(room_temp) += 0.0015f * (0.3f + 0.7f * id(cur_demand));
+          else
+            id(room_temp) += (20.0f - id(room_temp)) * 0.0001f;
+          if (rs != id(sim_body_temp).state) {}   // (Zustandstext unten)
+          static uint8_t last_rs = 255;
+          static uint32_t last_pub = 0;
+          if (rs != last_rs) {
+            last_rs = rs;
+            const char *names[] = {"Aus/Standby", "Start quittiert", "Vorgluehen",
+                                   "Zuendpause", "Zuendung/Aufheizen", "Laeuft",
+                                   "?", "Nachlauf-Gluehen", "Abkuehlen"};
+            id(state_text).publish_state(names[rs <= 8 ? rs : 6]);
+            ESP_LOGI("emu", "RunState -> %u (%s)", rs, names[rs <= 8 ? rs : 6]);
+          }
+          if (now - last_pub > 2000) {
+            last_pub = now;
+            id(sim_body_temp).publish_state(id(body_temp));
+            id(sim_room_temp).publish_state(id(room_temp));
+            id(sim_pump).publish_state(
+              rs == 5 ? (1.1f + id(cur_demand) * (5.4f - 1.1f)) :
+              rs == 4 ? 5.4f : 0.0f);
+          }

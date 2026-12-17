@@ -1,0 +1,11 @@
+firmware/main/device_config.h
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/build/
+.build/
+__pycache__/
+*.pyc
+*.bin
+*.elf
+*.map
+*.log

@@ -1,0 +1,23 @@
+{
+  "chip": "esp32c6",
+  "chip_id": 13,
+  "project": "network_adapter",
+  "version": "2.12.11",
+  "bytes": 1226704,
+  "sha256": "9d8d2c442f7710e0ee7cae1831d425c6af0e28c710beba9ab8728a4c041f3cec",
+  "flash_mode": "dio",
+  "flash_frequency_mhz": 80,
+  "flash_size_mb": 4,
+  "legacy_2_3_slot_bytes": 1572864,
+  "legacy_2_3_slot_free_bytes": 346160,
+  "app_only": true,
+  "changes_bootloader_or_partition_table": false,
+  "esp_hosted_component_hash": "f970ce453bcd6e779e067de04488aa6212295f4a607f041d038844c8cf8edea3",
+  "idf_version": "5.5.5",
+  "idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "transport": "SDIO 4-bit / 40 MHz / streaming",
+  "bluetooth_controller": true,
+  "app_reproducible_build": true,
+  "source_lock_sha256": "2488e8e570a034527013c3fe2af804c5e41d42194b48cdbe5bc77fc1bf5f79af",
+  "dependencies_lock_sha256": "98b8473e5084a7ba0a306c7e31e4a587a5d08e60765224eb6bfb5da691a5c055"
+}

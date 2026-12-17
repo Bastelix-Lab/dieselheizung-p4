@@ -1,0 +1,131 @@
+# Zielchip
+CONFIG_IDF_TARGET="esp32p4"
+
+# Chip-Revision: gebaut und getestet fuer ESP32-P4 unter v3 (Board mit v1.3).
+# Ohne diese Zeilen zielt ESP-IDF 5.5.x bei einem frischen Build auf v3.1 und
+# hoeher, und das Abbild startet auf einem v1.x-Board nicht. Abbilder fuer
+# unter v3 und ab v3 schliessen sich gegenseitig aus. Fuer ein v3.x-Board
+# beide Zeilen entfernen (ungetestet).
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_1=y
+
+# Flash: 16 MB (Guition JC4880P443, per esptool flash_id verifiziert)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# Eigene Partitionstabelle
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Rueckfall auf die vorige Fassung, wenn ein Update nicht hochkommt. Der
+# Bootloader startet ein frisch geschriebenes Abbild zunaechst auf Probe;
+# meldet es sich nicht mit esp_ota_mark_app_valid_cancel_rollback() zurueck,
+# faellt er beim naechsten Start auf die alte Partition zurueck.
+#
+# Ohne das waere ein fehlerhaftes Update endgueltig: Das Geraet haengt spaeter
+# eingebaut in der Heizung, und "nur noch per Kabel erreichbar" hiesse dort
+# ausbauen. Die Bestaetigung sitzt deshalb bewusst spaet in app_main() —
+# erst wenn Bus, Anzeige und Webserver stehen, gilt die Fassung als brauchbar.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Code und Konstanten aus dem PSRAM ausfuehren statt aus dem Flash.
+#
+# Beim Beschreiben des Flash — also bei jedem Update — muss dessen Cache
+# abgeschaltet werden. Alles, was seinen Code von dort holt, steht in diesen
+# Fenstern still. Sichtbar wird das als Flackern des Displays, betroffen ist
+# aber ebenso der Bus-Master.
+#
+# Mit dieser Option wird das Abbild beim Start ins PSRAM kopiert und von dort
+# ausgefuehrt; Code muss dann nicht mehr im internen RAM liegen, um waehrend
+# einer Flash-Operation weiterzulaufen (so der Hilfetext der Option).
+#
+# Der Preis, ebenfalls laut Espressif: Flash und PSRAM haengen beim P4 an zwei
+# getrennten Bussen, und dieser Schritt verlagert Last auf den PSRAM-Bus — der
+# hier ohnehin der belasteteste ist (Bildspeicher 768 kB, per DMA dauernd ans
+# Panel gestreamt, dazu LVGL und der Mitschnitt). Ob das die Oberflaeche
+# spuerbar zaeher macht, ist eine Messfrage, keine Ableitung. Kostet ausserdem
+# rund 2 MB PSRAM von 32 und etwas Startzeit fuers Kopieren.
+# CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+# ^ Bewusst aus: Die einzige Fassung mit dieser Option startete nicht, der
+#   Bootloader fiel auf die vorige Partition zurueck. Die Ursache ist
+#   ungeklaert. Vor einem neuen Versuch: USB anstecken und beim Start mitlesen.
+
+# Gezieltere Abhilfe fuers Display-Flackern: Der DSI-Interrupt darf auch bei abgeschaltetem Cache laufen, das Panel
+# bekommt dann waehrend NVS-Commit, Sektor-Loeschen und OTA weiter Bilder.
+# Zieht DW_GDMA_ISR_IRAM_SAFE mit. Nur moeglich, solange
+# SPI_FLASH_AUTO_SUSPEND aus ist. Hilft NUR dem Display — der Bus-Master
+# aus dem XIP-Absatz oben steht in den Fenstern weiterhin still.
+# Die Anbindung in compat/lvgl_cache_safe.cmake ist zwingend dazugehoerig:
+# ISR und Kontext intern, LVGL-Aufruf erst im Task nach DMA-Fertigmeldung.
+# Statische Semaphore statt zusaetzlichem Task/Framebuffer. Laeuft seit
+# November 2026 auf dem Geraet. Ob das Flackern beim Speichern und beim
+# Update damit ganz weg ist, wurde noch nicht gezielt beobachtet.
+CONFIG_LCD_DSI_ISR_CACHE_SAFE=y
+CONFIG_FREERTOS_SUPPORT_STATIC_ALLOCATION=y
+
+# Feines Tick fuer spaeteres Bus-Timing
+CONFIG_FREERTOS_HZ=1000
+
+# PSRAM: der Display-Framebuffer (480x800x2 = 768 kB) passt nicht in den
+# internen RAM. Der P4 hat 32 MB PSRAM im Package.
+CONFIG_SPIRAM=y
+
+# WebSocket im eingebauten Webserver: /ws schiebt den Zustand von sich aus
+# zur App/Seite, statt sie jede Sekunde fragen zu lassen.
+CONFIG_HTTPD_WS_SUPPORT=y
+
+# Mehr Sockets: httpd darf hoechstens LWIP_MAX_SOCKETS-3 offene Verbindungen
+# haben (Vorgabe 10 -> 7). WebSocket-Clients belegen ihren Socket dauerhaft,
+# sonst bliebe fuer die normalen Anfragen kaum etwas uebrig.
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# Ein SDIO-Fehler des WLAN-Coprozessors darf die laufende Heizung nicht
+# durch einen automatischen Neustart des ganzen P4 unterbrechen.
+# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set
+
+# Log
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# LVGL: Schriftgroessen fuer die Display-Oberflaeche
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_48=y
+CONFIG_LV_USE_PERF_MONITOR=n
+
+# LVGL ueber malloc() statt eigenem Heap: der eingebaute Allokator legt
+# einen 64-kB-Block ins RETENT_RAM — genau dort holt sich der SDIO-Treiber
+# (WLAN ueber C6) seinen DMA-Pool, und der Boot bricht mit
+# "assert failed: sdio_mempool_create" ab. Ueber malloc landet LVGL im PSRAM.
+CONFIG_LV_USE_BUILTIN_MALLOC=n
+CONFIG_LV_USE_CLIB_MALLOC=y
+
+# Bildschirmdrehung ins Querformat ueber die PPA-Hardware des P4 statt in
+# Software — sonst haengt der Renderer die CPU voll und der Task-Watchdog
+# schlaegt zu (DPI-Panels koennen swap_xy/mirror nicht selbst).
+CONFIG_LVGL_PORT_ENABLE_PPA=y
+
+# BLE-Empfang der Raumfuehler: Der Bluetooth-Controller sitzt im C6,
+# NimBLE als Host laeuft auf dem P4, HCI ueber dieselbe SDIO-Verbindung wie
+# das WLAN (ESP-Hosted, VHCI). Nur die Beobachterrolle: kein Verbinden, kein
+# eigenes Advertising, keine Kopplung — der P4 hoert ausschliesslich zu.
+# Die Central-Rolle ist nur eingeschaltet, weil der HCI-Treiber von
+# ESP-Hosted den ACL-Datenweg von NimBLE fest verlinkt; ohne eine
+# Verbindungsrolle fehlt ble_transport_to_hs_acl_impl. Es wird nie verbunden.
+# Speicher des Stacks im PSRAM, damit der interne RAM fuer DMA frei bleibt.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_TRANSPORT_UART=n
+CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
+CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y

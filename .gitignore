@@ -1,0 +1,22 @@
+# Lokale Konfiguration, kann Zugangsdaten enthalten
+secrets.yaml
+firmware/main/app_config.h
+tankwaage/firmware/main/device_config.h
+.esphome/
+
+# Build-Ergebnisse
+build/
+dist/
+.work/
+.build/
+managed_components/
+sdkconfig
+sdkconfig.old
+tests/node_modules/
+__pycache__/
+*.pyc
+*.log
+*.bin
+*.elf
+*.map
+.DS_Store

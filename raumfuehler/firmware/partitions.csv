@@ -1,0 +1,18 @@
+# Aufteilung des 4-MB-Flash.
+#
+# Warum nicht die Voreinstellung? Die gibt der Firmware 1 MB, und davon
+# waren schon mit WLAN und HTTP nur noch 6 % frei — das Display (Schritt 3)
+# haette nicht mehr hineingepasst. Aufgefallen waere es beim Flashen, mit
+# einer Fehlermeldung ueber die Partitionsgroesse und der Frage, warum
+# ausgerechnet jetzt.
+#
+# 2 MB fuer die Anwendung sind reichlich und lassen trotzdem Platz. Der
+# Rest bleibt vorerst unbenutzt: Er ist die Reserve fuer ein spaeteres
+# OTA-Paar (zwei Abbilder plus otadata), falls der Fuehler seine Updates
+# einmal ueber die Heizung beziehen soll. Wer das jetzt schon einrichtet,
+# halbiert nur den Platz fuer nichts.
+#
+# Name,     Typ,  Untertyp, Offset,   Groesse
+nvs,        data, nvs,      0x9000,   24K
+phy_init,   data, phy,      0xf000,   4K
+factory,    app,  factory,  0x10000,  2M

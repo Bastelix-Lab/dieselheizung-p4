@@ -1,0 +1,58 @@
+# Zielchip: ESP32-C3 SuperMini
+CONFIG_IDF_TARGET="esp32c3"
+
+# Die verbreiteten SuperMini-Boards tragen 4 MB Flash. Steht auf deinem ein
+# anderer Wert, sagt "esptool.py flash_id" die Wahrheit.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Eigene Aufteilung des Flash — Begruendung in partitions.csv.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# WICHTIG: Das SuperMini hat KEINEN USB-Seriell-Wandler (kein CH340, kein
+# CP2102). Der Chip haengt mit seinem eigenen USB-Serial-JTAG am Kabel.
+# Ohne diese Zeile geht die Konsole auf die UART-Pins, an denen nichts
+# angeschlossen ist — man sieht dann schlicht kein Log und sucht den Fehler
+# an der falschen Stelle.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Brownout: Abschaltschwelle 2,92 V (Stufe 4) statt der voreingestellten
+# 2,51 V (Stufe 7). Zwei Gruende, beide vom Akkubetrieb:
+#
+#   Der C3 ist nur bis 3,0 V herunter spezifiziert. Darunter laeuft er zwar
+#   noch, aber der Sendepuls des WLAN wird unzuverlaessig — das Geraet
+#   meldet dann sporadisch nicht mehr, statt sauber stehenzubleiben.
+#
+#   2,51 V ist fuer eine LiFePO4-Zelle bereits Tiefentladung. Weil ihre
+#   Kennlinie am Ende steil abfaellt, kostet die hoehere Schwelle so gut
+#   wie keine Laufzeit: bei 3,0 V ist die Zelle ohnehin leer.
+#
+# Der Brownout loest einen Reset aus. An einer leeren Zelle bootet das
+# Geraet damit im Kreis und zieht sie weiter herunter — deshalb gehoert
+# spaeter die ADC-Pruefung beim Aufwachen dazu (siehe pins.h, PIN_VBAT_ADC):
+# unterhalb der Schwelle in einen Tiefschlaf OHNE Wecktimer gehen.
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4=y
+
+# Log
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+# Der Haupt-Task fuehrt HTTP-Aufrufe aus und wertet JSON aus; die
+# Voreinstellung von 4096 Byte ist dafuer zu knapp bemessen.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+
+# Fuer den optionalen Heimnetz-Weg zur Heizung.
+CONFIG_LWIP_DNS_SUPPORT_MDNS_QUERIES=y
+
+# Schneller aus dem Tiefschlaf: Der Fuehler wacht jede Minute kurz zum
+# Messen auf. Dabei jedes Mal das ganze Abbild per SHA256 zu pruefen und
+# den Bootloader ins Log reden zu lassen, kostete einen spuerbaren Teil
+# dieser kurzen Wachzeit. Nach dem Einschalten und jedem Reset wird
+# weiter voll geprueft — nur das Aufwachen ueberspringt es.
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# BLE-Melder: nur der Bluetooth-Controller, kein Host-Stack. Die fuenf
+# HCI-Befehle fuer ein Advertising schickt ble_melder.c selbst — das spart
+# Startzeit bei jedem Aufwachen und Flash.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=y
+CONFIG_BT_CONTROLLER_ENABLED=y

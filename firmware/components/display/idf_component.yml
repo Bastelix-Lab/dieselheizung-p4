@@ -1,0 +1,8 @@
+dependencies:
+  # Panel-Init macht die Komponente selbst (siehe Kopf von display.c) —
+  # esp_lcd aus der IDF liefert DSI-Bus, DBI-IO und DPI-Panel.
+  idf: ">=5.5"
+  # Kapazitiver Touch am I2C.
+  espressif/esp_lcd_touch_gt911:
+    version: "^1"
+    public: true

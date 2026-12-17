@@ -1,0 +1,8 @@
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/main/app_config.h
+*.pyc
+__pycache__/

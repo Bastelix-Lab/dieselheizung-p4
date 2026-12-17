@@ -1,0 +1,28 @@
+{
+  "upstream_commit": "9f62cf924338addcb1f677e58c41720d135216b2",
+  "local_first_display_commit": "693db6c",
+  "identical_vendor_commands": 37,
+  "parameter_bytes": 176,
+  "panel_parameters": {
+    "width": 480,
+    "height": 800,
+    "hsync_back_porch": 42,
+    "hsync_pulse_width": 12,
+    "hsync_front_porch": 42,
+    "vsync_back_porch": 8,
+    "vsync_pulse_width": 2,
+    "vsync_front_porch": 166,
+    "pclk_frequency": "34MHz",
+    "lane_bit_rate": "500Mbps",
+    "color_order": "RGB",
+    "reset_pin": 5
+  },
+  "extra_commands": [
+    "MADCTL",
+    "COLMOD",
+    "SLPOUT",
+    "DISPON"
+  ],
+  "upstream_file_license": "MIT (Python source)",
+  "runtime_esphome_linked": false
+}

@@ -1,0 +1,26 @@
+# In Home Assistant als neue Automation im YAML-Editor einfuegen.
+# Topic ggf. an die im P4-Verbrauchsreiter angezeigte Geraete-ID anpassen.
+alias: Diesel-Tankwaage an P4 senden
+description: Bruttogewicht aus der HX711-Waage in kg einschließlich Tank und Aufbauten. Leergewicht im P4 konfigurieren.
+triggers:
+  - trigger: state
+    entity_id: sensor.deine_tankwaage_gewicht
+  - trigger: time_pattern
+    seconds: "0"
+  - trigger: homeassistant
+    event: start
+actions:
+  - action: mqtt.publish
+    data:
+      topic: dieselheizung/DEINE_GERAETE_ID/tank/gewicht_kg
+      qos: 0
+      retain: false
+      payload: >-
+        {% set wert = states('sensor.deine_tankwaage_gewicht') %}
+        {% set einheit = state_attr('sensor.deine_tankwaage_gewicht', 'unit_of_measurement') %}
+        {% if is_number(wert) and einheit == 'kg' %}
+          {{ wert | float }}
+        {% else %}
+          unavailable
+        {% endif %}
+mode: restart
