@@ -7,7 +7,7 @@ Das Projekt hat noch keine Versionsnummern nach festem Schema. Die Firmware zeig
 - Kein vorgegebenes Leergewicht mehr: Wer eine Tankwaage nutzt, muss das Leergewicht des eigenen Behälters eintragen, vorher bleibt Start gesperrt. Gespeicherte Werte bleiben beim Update erhalten.
 - Tankwaage: Das Kennwort des Geräte-Hotspots ist beim Bauen einstellbar (`TW_HEATER_AP_PASSWORD`).
 - Nachbau-Anleitung: Adern werden per Durchgangsprüfung zugeordnet. Spannungsteiler im Kopf von `esphome/sniffer-diagnose.yaml` richtig gezeichnet.
-- Solltemperatur als fester Wert per HTTP setzbar (`/api/cmd?c=soll&v=21`), für Haussteuerungen ohne MQTT. Mit Tests am PC geprüft, an der Heizung noch nicht.
+- Solltemperatur als fester Wert per HTTP setzbar (`/api/cmd?c=soll&v=21`), für Haussteuerungen ohne MQTT. Am PC und am Gerät geprüft, im laufenden Heizbetrieb noch nicht.
 - Der Funk-Raumfühler meldet verschlüsselt per Bluetooth (BTHome v2), jede Minute. Die Steuerung regelt nach diesen Paketen. WLAN nutzt der Fühler nur noch selten, das schont den Akku.
 - Lizenz festgelegt: PolyForm Noncommercial 1.0.0.
 - `sdkconfig.defaults` legt die Chip-Revision fest (ESP32-P4 unter v3).

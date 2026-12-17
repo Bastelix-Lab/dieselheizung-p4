@@ -115,7 +115,7 @@ Solange die lokale Automatik aktiv ist, werden `start`, `soll_up`, `soll_down`, 
 - Der Wert gilt für den Thermostatbetrieb. Im Fest-Hz-Betrieb wird er gespeichert, die Pumpenfrequenz ändert sich dadurch nicht.
 - Der Befehl startet die Heizung nicht.
 
-Der wirksame Wert steht kurz darauf in `/api/state` unter `soll`. Dieser Befehl ist mit Hosttests geprüft, am Gerät und an der echten Heizung noch nicht.
+Der wirksame Wert steht kurz darauf in `/api/state` unter `soll`. Der Befehl ist mit Hosttests und am Gerät geprüft, im laufenden Heizbetrieb noch nicht.
 
 ## Einstellungen: `/api/settings`
 
@@ -415,7 +415,7 @@ Key rules:
 
 - Heater values in `/api/state` are only current while `bus_ok` is `true`. With `bus_ok: false`, treat heater telemetry and heater state as unknown even though the numeric fields are still present. Room sensors, the internal SHT (`intern_temp`, `intern_feuchte`, `null` when stale) and targets have independent validity.
 - `/api/cmd` always answers `{"ok":true}` or `{"ok":false}` with HTTP 200. `ok:true` means accepted and queued, not executed; read the effective state from `/api/state`. `stop` is always possible and disables local automatic heating. While local automatic heating is active, `start`, `soll_up`, `soll_down`, `soll` and `prime_on` are rejected.
-- `GET /api/cmd?c=soll&v=21` sets a fixed target temperature. `v` is a whole number from 8 to 35; `21.0` and `21,0` are accepted, half degrees, signs, spaces and text are rejected without rounding. It does not start the heater and does not change the pump frequency in fixed-Hz mode. This command is verified by host tests, not yet on the device or a real heater.
+- `GET /api/cmd?c=soll&v=21` sets a fixed target temperature. `v` is a whole number from 8 to 35; `21.0` and `21,0` are accepted, half degrees, signs, spaces and text are rejected without rounding. It does not start the heater and does not change the pump frequency in fixed-Hz mode. This command is verified by host tests and on the device, not yet while the heater is running.
 - Priming (`prime_on`) pumps fuel without ignition, only in confirmed standby, and stops by itself after 30 seconds at the latest.
 - Automatic-heating settings (`automatik_aktiv`, `automatik_ein_c`, `automatik_aus_c`) need a request of their own and return 400, 409 or 500 on failure, see [AUTOMATIK.md](AUTOMATIK.md). Other settings keep HTTP 200 and report failure only as `"ok":false`.
 - Tank: `tank.sperre` is 0 none, 1 enter current stock, 2 below 5 % of capacity, 3 tare missing, 4 waiting for first fresh scale reading. Top-level `start_ok` also covers bus, run state and maintenance interlocks. Low fuel never stops a running heater. Manual changes need the current `tank.revision`; a repeated or outdated request returns 409 and adds nothing, invalid values or an active scale source return 400.
