@@ -24,7 +24,7 @@ Das Projekt hat noch keine Versionsnummern nach festem Schema. Die Firmware zeig
 - Tankwaage als eigenes Gerät mit direkter Übertragung an die Steuerung und optionalem MQTT.
 - Tankvorrat mit einstellbarer Tankgröße, Startsperre unter 5 % und Verbrauchszähler je Heizungszyklus.
 - Sensor im Gerät zusätzlich auf Weboberfläche und MQTT, unabhängig vom gewählten Regelfühler.
-- Die Bildausgabe läuft beim Speichern und bei Updates weiter, damit das Display dabei nicht flackert. Läuft auf dem Gerät, gezielt beobachtet wurde es noch nicht.
+- Die Bildausgabe läuft beim Speichern und bei Updates weiter, damit das Display dabei nicht flackert. Am Gerät ist kein Flackern mehr zu sehen.
 
 ## Oktober 2026
 
