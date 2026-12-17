@@ -270,6 +270,14 @@ esp_err_t c6_update_status_get(httpd_req_t *req) {
         cJSON_AddNumberToObject(link, "p4_restarts", d.p4_neustarts);
         cJSON_AddStringToObject(link, "last_reason", d.letzter_grund ? d.letzter_grund : "-");
     }
+    // Interner DMA-Speicher des P4: Geht er aus, kann die SDIO-Verbindung stehen bleiben.
+    cJSON *memory = cJSON_AddObjectToObject(o, "memory");
+    if (memory) {
+        const uint32_t dma = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
+        cJSON_AddNumberToObject(memory, "dma_free", heap_caps_get_free_size(dma));
+        cJSON_AddNumberToObject(memory, "dma_block", heap_caps_get_largest_free_block(dma));
+        cJSON_AddNumberToObject(memory, "dma_min", heap_caps_get_minimum_free_size(dma));
+    }
     char *json = cJSON_PrintUnformatted(o);
     cJSON_Delete(o);
     if (!json) return reject(req, "503 Service Unavailable", "memory");

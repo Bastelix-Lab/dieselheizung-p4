@@ -4,6 +4,8 @@ Das Projekt hat noch keine Versionsnummern nach festem Schema. Die Firmware zeig
 
 ## Dezember 2026
 
+- WLAN-Verbindung: Die Empfangspuffer für den WLAN-Chip liegen jetzt im großen externen Speicher. Damit soll ein bekannter Fehler in ESP-Hosted 2.12.11 nicht mehr auftreten, bei dem WLAN und Bluetooth nach Tagen stehen bleiben können. Läuft an einem Gerät, der Langzeittest steht noch aus.
+- Die letzten Logzeilen vor einem Neustart oder Absturz bleiben erhalten (`/api/log?was=vorher`, auch im Diagnose-ZIP).
 - Kein vorgegebenes Leergewicht mehr: Wer eine Tankwaage nutzt, muss das Leergewicht des eigenen Behälters eintragen, vorher bleibt Start gesperrt. Gespeicherte Werte bleiben beim Update erhalten.
 - Tankwaage: Das Kennwort des Geräte-Hotspots ist beim Bauen einstellbar (`TW_HEATER_AP_PASSWORD`).
 - Nachbau-Anleitung: Adern werden per Durchgangsprüfung zugeordnet. Spannungsteiler im Kopf von `esphome/sniffer-diagnose.yaml` richtig gezeichnet.

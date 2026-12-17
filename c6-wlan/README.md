@@ -8,7 +8,7 @@ Das ist kein Update des Heizungscontrollers und nicht die normale P4-Firmware. E
 
 ## Wozu und wann
 
-Das Board des Autors kam mit ESP-Hosted 2.3.2 auf dem C6. Damit gab es gelegentliche WLAN-Abbrüche, nach dem Update auf 2.12.11 nicht mehr. Ob das für andere Boards gilt, ist offen. Der Build belegt nicht, dass der C6 die Ursache der Abbrüche war.
+Das Board des Autors kam mit ESP-Hosted 2.3.2 auf dem C6. Damit gab es gelegentliche WLAN-Abbrüche. Nach dem Update auf 2.12.11 wurden sie selten, ganz weg sind sie nicht: In gut zwei Wochen antwortete der C6 zweimal nicht mehr, und die Überwachung hat die Steuerung neu gestartet. Vermutlich liegt das an einem Fehler im Hostteil von ESP-Hosted 2.12.11 ([Issue 243](https://github.com/espressif/esp-hosted-mcu/issues/243)). Die P4-Firmware umgeht ihn mit `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y`, der Langzeittest steht noch aus. Bewiesen ist die Ursache nicht.
 
 Welche Version auf deinem Board läuft, zeigt die Weboberfläche unter **Einstellungen → Wartung → WLAN-Modul (C6)** in der Zeile „Installiert → Ziel“. Läuft dort bereits 2.12.11, gibt es nichts zu tun. Läuft dein WLAN stabil, musst du ebenfalls nichts ändern. Als Ausgangsversion unterstützt die Updatefunktion 2.3.0 und neuer, solange sie älter als 2.12.11 ist.
 
@@ -138,7 +138,7 @@ Referenzen:
 
 The Guition JC4880P443 carries an ESP32-C6 next to the ESP32-P4. The C6 provides Wi-Fi and Bluetooth and runs the slave part of Espressif's ESP-Hosted. This folder builds that C6 firmware in version 2.12.11, matching the host library pinned in the P4 build. It is installed through the P4 web interface, without a cable.
 
-**When you need it:** The author's board shipped with ESP-Hosted 2.3.2 and showed occasional Wi-Fi dropouts, which stopped after updating to 2.12.11. Whether this applies to other boards is open. Your installed version is shown in the web interface under Settings → Maintenance → Wi-Fi module (C6).
+**When you need it:** The author's board shipped with ESP-Hosted 2.3.2 and showed occasional Wi-Fi dropouts. After updating to 2.12.11 they became rare but did not stop: the C6 went silent twice in a good two weeks, and the watchdog restarted the controller. The likely cause is a bug in the host part of ESP-Hosted 2.12.11 (issue 243); the P4 firmware works around it with `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y`. This is not proven, and the long-term test is pending. Your installed version is shown in the web interface under Settings → Maintenance → Wi-Fi module (C6).
 
 **Build:** No prebuilt binary is published. Activate ESP-IDF 5.5.5 (commit `b774170f…`), build the P4 firmware once so the pinned ESP-Hosted component is present, then run `python3 c6-wlan/build.py`. The builder only accepts a result that matches the size and SHA256 pinned in `image-manifest.json`, and the P4 firmware checks the same values. Check an existing file with `--check-only`.
 

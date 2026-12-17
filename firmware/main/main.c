@@ -136,6 +136,9 @@ void app_main(void) {
     default:                grund = "unbekannt";                            break;
     }
     ESP_LOGI(TAG, "Neustartgrund: %s", grund);
+    if (logbuch_vorher_anzahl())
+        ESP_LOGI(TAG, "%u Logzeilen vom vorigen Lauf erhalten: /api/log?was=vorher",
+                 (unsigned)logbuch_vorher_anzahl());
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {

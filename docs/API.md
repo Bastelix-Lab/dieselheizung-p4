@@ -37,6 +37,7 @@ JSON-Feldnamen, Parameter und Befehle sind deutsch und bleiben es unabhängig vo
 | `POST /api/c6/ota?pin=…` | Firmware des WLAN-Moduls C6 aktualisieren; Binärbody |
 | `GET /api/log` | Gepufferte Logzeilen |
 | `GET /api/log?was=frames` | Busmitschnitt |
+| `GET /api/log?was=vorher` | Letzte Logzeilen vor dem Neustart |
 
 Lesender Verbindungstest:
 
@@ -353,6 +354,8 @@ Zusätzlich enthält die Antwort das Objekt `link` der C6-Überwachung:
 - `p4_restarts`: P4-Neustarts in Folge wegen des C6, höchstens 3.
 - `last_reason`: Grund des letzten dieser Neustarts, sonst `-`.
 
+Das Objekt `memory` nennt den internen DMA-Speicher des P4 in Byte: `dma_free` (frei), `dma_block` (größtes Stück am Stück) und `dma_min` (Tiefststand seit dem Start).
+
 ### Update: `POST /api/c6/ota?pin=…`
 
 Der POST verlangt die Geräte-PIN, eine nach ihrem eigenen Update bereits bestätigte P4-Firmware, einen frisch bestätigten Heizungsstillstand und als Binärbody exakt die freigegebene Datei aus [c6-wlan](../c6-wlan/README.md). Das P4 empfängt die gesamte Datei und prüft Größe und SHA-256, bevor irgendetwas am C6 geschieht. Erst nach der HTTP-Antwort **202** mit `{"ok":true,"reboot":true}` beginnt die Übertragung zum C6. 202 ist eine Annahme, keine Erfolgsmeldung.
@@ -376,9 +379,10 @@ Nach begonnener Übertragung zum C6 folgt immer ein Neustart des P4, auch bei ei
 
 - `GET /api/log` liefert die letzten Logzeilen: `{"stand":…,"ab":…,"zeilen":["…"]}`. Gepuffert werden bis zu 400 Zeilen.
 - `GET /api/log?was=frames` liefert den Busmitschnitt: `frames` ist eine Liste aus `t` (Zeitstempel), `tx` (`true` für gesendete Frames) und `b` (Bytes als Hex-Text). Gepuffert werden bis zu 1200 Frames.
+- `GET /api/log?was=vorher` liefert die letzten Logzeilen **vor** dem letzten Neustart, bis zu 64 auf je höchstens 119 Byte gekürzt, im selben Format wie `/api/log`. Das klappt nach einem Neustart durch die Software, einen Watchdog oder einen Absturz, nicht nach einem Stromausfall. Dann ist die Liste in der Regel leer. Hat die C6-Überwachung einen Ausfall erkannt, endet die Aufzeichnung dort, damit Folgemeldungen die Ursache nicht verdrängen.
 - `seit=<Nummer>` liefert nur Einträge ab dieser fortlaufenden Nummer. Übergib dafür den Wert `stand` der letzten Antwort. `ab` nennt die Nummer des ersten gelieferten Eintrags; ist sie größer als das angefragte `seit`, sind dazwischen Einträge aus dem Puffer gefallen.
 
-Der Puffer liegt im Arbeitsspeicher und ist nach einem Neustart leer. Auf jeder Seite der Weboberfläche öffnet **?** eine Hilfe zur aktuellen Ansicht.
+Die Puffer von `/api/log` und `was=frames` liegen im Arbeitsspeicher und sind nach einem Neustart leer. Auf jeder Seite der Weboberfläche öffnet **?** eine Hilfe zur aktuellen Ansicht.
 
 ## English
 
@@ -407,9 +411,9 @@ JSON field names, query parameters and commands are German and stay German regar
 | `GET /api/mqtt`, `POST /api/mqtt/save` | Show and save MQTT access; the password is never returned |
 | `GET /api/pin?pin=…`, `POST /api/pin` | Check and change the device PIN; five wrong attempts lock it for 60 s |
 | `POST /api/ota?pin=…` | Update the P4 firmware; raw binary body |
-| `GET /api/c6` | Wi-Fi module (C6) status: running version, target image, last update attempt, link watchdog |
+| `GET /api/c6` | Wi-Fi module (C6) status: running version, target image, last update attempt, link watchdog, free internal DMA memory of the P4 |
 | `POST /api/c6/ota?pin=…` | Update the C6 firmware with exactly the approved image; raw binary body |
-| `GET /api/log`, `GET /api/log?was=frames` | Buffered log lines and bus capture; `seit=<n>` returns only newer entries |
+| `GET /api/log`, `GET /api/log?was=frames` | Buffered log lines and bus capture; `seit=<n>` returns only newer entries. `was=vorher` returns the last log lines from before the last restart (not after a power loss) |
 
 Key rules:
 

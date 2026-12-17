@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 set(EXTRA_COMPONENT_DIRS components/)
-set(PROJECT_VER "2026.12.17-dev")
+set(PROJECT_VER "2026.12.17-dev2")
 if(PRUEFSTAND_OHNE_HEIZUNG)
     set(PROJECT_VER "${PROJECT_VER}-pruef")
 endif()

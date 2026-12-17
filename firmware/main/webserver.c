@@ -1183,6 +1183,7 @@ static esp_err_t api_mqtt_save_post(httpd_req_t *req) {
 // Laptop am USB-Kabel danebenstehen muss.
 //   /api/log                    die letzten Logzeilen
 //   /api/log?was=frames         die letzten Bus-Frames als Hex
+//   /api/log?was=vorher         die letzten Zeilen vor dem Neustart
 //   /api/log?seit=<nr>          nur Neues (fortlaufende Nummer aus "stand")
 //
 // Die Antwort geht stueckweise raus (httpd_resp_send_chunk): ein fertiges
@@ -1190,16 +1191,19 @@ static esp_err_t api_mqtt_save_post(httpd_req_t *req) {
 static esp_err_t api_log_get(httpd_req_t *req) {
     char query[64], v[16];
     uint32_t seit = 0;
-    bool frames = false;
+    bool frames = false, vorher = false;
 
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
         if (httpd_query_key_value(query, "seit", v, sizeof(v)) == ESP_OK)
             seit = (uint32_t)strtoul(v, NULL, 10);
-        if (httpd_query_key_value(query, "was", v, sizeof(v)) == ESP_OK)
+        if (httpd_query_key_value(query, "was", v, sizeof(v)) == ESP_OK) {
             frames = strcmp(v, "frames") == 0;
+            vorher = strcmp(v, "vorher") == 0;
+        }
     }
 
-    const uint32_t stand = frames ? logbuch_frame_stand() : logbuch_text_stand();
+    const uint32_t stand = frames ? logbuch_frame_stand() :
+                           vorher ? logbuch_vorher_anzahl() : logbuch_text_stand();
     const uint32_t tiefe = frames ? LOGBUCH_FRAME_ANZAHL : LOGBUCH_TEXT_ZEILEN;
     // Weiter zurueck als der Ring reicht, geht nicht — dann faengt die
     // Antwort eben spaeter an, und "ab" sagt dem Abrufer, was er verpasst hat.
@@ -1233,7 +1237,8 @@ static esp_err_t api_log_get(httpd_req_t *req) {
             n += snprintf(stueck + n, sizeof(stueck) - n, "\"}");
         } else {
             char zeile[LOGBUCH_ZEILE_MAX];
-            if (!logbuch_text_holen(nr, zeile, sizeof(zeile))) continue;
+            if (!(vorher ? logbuch_vorher_holen(nr, zeile, sizeof(zeile))
+                         : logbuch_text_holen(nr, zeile, sizeof(zeile)))) continue;
 
             n = snprintf(stueck, sizeof(stueck), "%s\"", komma);
             // Anfuehrungszeichen und Schraegstriche maskieren; alles andere

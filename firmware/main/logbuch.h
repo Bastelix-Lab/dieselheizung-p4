@@ -29,6 +29,9 @@
 #define LOGBUCH_FRAME_ANZAHL 1200   // bei 300 ms Takt gut sechs Minuten
 #define LOGBUCH_ZEILE_MAX     160
 #define LOGBUCH_FRAME_MAX      24
+// Letzte Zeilen, die einen Neustart ueberstehen (RTC-Speicher, 8 kB).
+#define LOGBUCH_VORHER_ZEILEN  64
+#define LOGBUCH_VORHER_LAENGE  120
 
 // Ringe anlegen und den Log-Hook einhaengen. Vor dem ersten Logaufruf, der
 // mitgeschnitten werden soll — also frueh in app_main().
@@ -48,6 +51,22 @@ uint32_t logbuch_frame_stand(void);
 // Liefert die Zeile mit der laufenden Nummer nr in puf. false, wenn sie
 // nicht (mehr) da ist.
 bool logbuch_text_holen(uint32_t nr, char *puf, size_t len);
+
+// --- Voriger Lauf ------------------------------------------------------
+// Die Ringe oben sind nach einem Neustart leer, und damit fehlte bisher genau
+// die Zeile, die ihn erklaert. Deshalb liegen die letzten Zeilen zusaetzlich
+// im RTC-Speicher: Der uebersteht Software-Neustart, Watchdog und Absturz,
+// nicht aber einen Stromausfall. logbuch_init() holt sie ab.
+
+// Anzahl der erhaltenen Zeilen des vorigen Laufs, 0 = keine.
+size_t logbuch_vorher_anzahl(void);
+
+// Zeile i (0 = aelteste) des vorigen Laufs.
+bool logbuch_vorher_holen(size_t i, char *puf, size_t len);
+
+// Haelt die Aufzeichnung im RTC-Speicher an. Nach einem erkannten Ausfall
+// verdraengten die Folgemeldungen sonst binnen Minuten seine Ursache.
+void logbuch_vorher_einfrieren(bool einfrieren);
 
 // Wie oben fuer Frames: zeit_ms seit dem Start, richtung, Rohbytes.
 bool logbuch_frame_holen(uint32_t nr, uint32_t *zeit_ms, bool *tx,

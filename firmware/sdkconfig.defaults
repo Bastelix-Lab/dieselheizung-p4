@@ -82,6 +82,15 @@ CONFIG_LWIP_MAX_SOCKETS=16
 # durch einen automatischen Neustart des ganzen P4 unterbrechen.
 # CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set
 
+# SDIO-Puffer fuer den WLAN-Chip ins PSRAM statt in den knappen internen
+# DMA-Speicher. ESP-Hosted 2.12.11 fordert beim Empfang bis zu 30 kB am Stueck
+# an; misslingt das einmal, bleibt der Empfang fuer immer stehen, und WLAN wie
+# Bluetooth sind bis zum Neustart tot (espressif/esp-hosted-mcu, Issue 243,
+# behoben ab 2.13.1). Passt zu zwei Ausfaellen nach mehreren Tagen Laufzeit;
+# dass es dort die Ursache war, ist nicht bewiesen. Braucht 64 Byte Cache-Line.
+CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y
+CONFIG_CACHE_L2_CACHE_LINE_64B=y
+
 # Log
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

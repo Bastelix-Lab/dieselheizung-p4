@@ -1192,8 +1192,8 @@ const I18N_EN = {
   "Zeitüberschreitung": "timeout",
   "Diagnose wird gesammelt …": "Collecting diagnostics ...",
   "Datei ": "Reading file ",
-  " von 4 wird gelesen …": " of 4 ...",
-  "ZIP-Download gestartet. Die Datei enthält alle vier Diagnose-Dateien.": "ZIP download started. It contains all four diagnostic files.",
+  " von 5 wird gelesen …": " of 5 ...",
+  "ZIP-Download gestartet. Die Datei enthält alle fünf Diagnose-Dateien.": "ZIP download started. It contains all five diagnostic files.",
   "Download nicht erstellt: ": "Download not created: ",
   ". Verbindung prüfen und erneut versuchen.": ". Check the connection and try again.",
   "Nächster Schaltpunkt: ": "Next switch: ",
@@ -2920,6 +2920,7 @@ async function diagnoseHerunterladen(){
   const quellen=[
     ["bus-frames.json","/api/log?was=frames",d=>Array.isArray(d.frames)],
     ["meldungen.json","/api/log",d=>Array.isArray(d.zeilen)],
+    ["meldungen-vor-neustart.json","/api/log?was=vorher",d=>Array.isArray(d.zeilen)],
     ["zustand.json","/api/state",d=>Number.isInteger(d.run_state)],
     ["einstellungen.json","/api/settings",d=>typeof d.version==="string"]
   ];
@@ -2927,7 +2928,7 @@ async function diagnoseHerunterladen(){
     const dateien=[];
     for(let i=0;i<quellen.length;i++){
       const [name,pfad,pruefen]=quellen[i];
-      uiSet(hinweis,"textContent",()=>(tr("Datei ")+(i+1)+tr(" von 4 wird gelesen …")));
+      uiSet(hinweis,"textContent",()=>(tr("Datei ")+(i+1)+tr(" von 5 wird gelesen …")));
       dateien.push({name,text:await diagnoseLesen(pfad,pruefen)});
     }
     const zeit=new Date(), blob=diagnoseZip(dateien,zeit);
@@ -2937,7 +2938,7 @@ async function diagnoseHerunterladen(){
       link.download=diagnoseDateiname(zeit);
       document.body.appendChild(link);
       link.click();
-      uiSet(hinweis,"textContent",()=>(tr("ZIP-Download gestartet. Die Datei enthält alle vier Diagnose-Dateien.")));
+      uiSet(hinweis,"textContent",()=>(tr("ZIP-Download gestartet. Die Datei enthält alle fünf Diagnose-Dateien.")));
     }finally{
       link.remove();
       // Manche Browser lesen das Blob erst nach dem Klick vollständig ein.

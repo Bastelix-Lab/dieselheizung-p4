@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -26,6 +28,72 @@ static uint32_t         s_text_nr;      // Anzahl je gesehener Eintraege
 static uint32_t         s_frame_nr;
 static SemaphoreHandle_t s_lock;
 static vprintf_like_t    s_orig_vprintf;
+
+// Ring im RTC-Speicher. Jeder Eintrag traegt Nummer und Pruefsumme selbst: Es
+// gibt keinen gemeinsamen Zaehler, den ein Absturz mitten im Schreiben
+// verderben koennte, und nach dem Einschalten (Inhalt zufaellig) passt nichts.
+typedef struct {
+    uint32_t nr;
+    uint32_t pruefsumme;
+    char     text[LOGBUCH_VORHER_LAENGE];
+} rtc_zeile_t;
+
+static RTC_NOINIT_ATTR rtc_zeile_t s_rtc[LOGBUCH_VORHER_ZEILEN];
+static char       *s_vorher;            // Kopie des vorigen Laufs (PSRAM)
+static size_t      s_vorher_anzahl;
+static uint32_t    s_rtc_nr;            // unter s_lock
+static atomic_bool s_rtc_eingefroren;
+
+static uint32_t rtc_pruefsumme(const rtc_zeile_t *z) {
+    uint32_t h = 2166136261u ^ z->nr;                   // FNV-1a
+    for (size_t i = 0; i < sizeof(z->text); i++) {
+        h = (h ^ (uint8_t)z->text[i]) * 16777619u;
+        if (!z->text[i]) return h;
+    }
+    return ~h;                                          // ohne Ende: nie gueltig
+}
+
+// Kuerzt auf die RTC-Laenge, ohne ein UTF-8-Zeichen zu zerschneiden — sonst
+// waere die JSON-Antwort ungueltig.
+static void rtc_ablegen(const char *zeile) {
+    rtc_zeile_t *z = &s_rtc[s_rtc_nr % LOGBUCH_VORHER_ZEILEN];
+    size_t n = strnlen(zeile, sizeof(z->text));
+    if (n == sizeof(z->text)) {
+        n--;
+        while (n && ((uint8_t)zeile[n] & 0xC0) == 0x80) n--;
+    }
+    z->nr = s_rtc_nr++;
+    memcpy(z->text, zeile, n);
+    z->text[n] = '\0';
+    z->pruefsumme = rtc_pruefsumme(z);
+}
+
+static bool rtc_gueltig(const rtc_zeile_t *z, size_t platz) {
+    return z->nr % LOGBUCH_VORHER_ZEILEN == platz && z->text[0] &&
+           z->pruefsumme == rtc_pruefsumme(z);
+}
+
+// Vorigen Lauf ins PSRAM holen und den Ring fuer diesen Lauf leeren.
+static void rtc_uebernehmen(void) {
+    s_vorher = heap_caps_calloc(LOGBUCH_VORHER_ZEILEN, LOGBUCH_VORHER_LAENGE, MALLOC_CAP_SPIRAM);
+    uint32_t letzte = 0;
+    bool da = false;
+    for (size_t i = 0; i < LOGBUCH_VORHER_ZEILEN; i++) {
+        if (!rtc_gueltig(&s_rtc[i], i)) continue;
+        if (!da || s_rtc[i].nr > letzte) letzte = s_rtc[i].nr;
+        da = true;
+    }
+    s_vorher_anzahl = 0;
+    for (uint32_t k = LOGBUCH_VORHER_ZEILEN; da && s_vorher && k-- > 0;) {
+        if (letzte < k) continue;
+        const uint32_t nr = letzte - k;
+        const rtc_zeile_t *z = &s_rtc[nr % LOGBUCH_VORHER_ZEILEN];
+        if (z->nr != nr || !rtc_gueltig(z, nr % LOGBUCH_VORHER_ZEILEN)) continue;
+        strlcpy(s_vorher + s_vorher_anzahl++ * LOGBUCH_VORHER_LAENGE, z->text, LOGBUCH_VORHER_LAENGE);
+    }
+    memset(s_rtc, 0, sizeof(s_rtc));
+    s_rtc_nr = 0;
+}
 
 // Fasst die Zeile fuer den Ring: ANSI-Farbcodes raus (die Konsole faerbt
 // damit, im Browser waere es Muell), Zeilenende weg, nicht druckbares
@@ -72,7 +140,10 @@ static int log_hook(const char *fmt, va_list ap) {
         char *ziel = s_text + (size_t)(s_text_nr % TEXT_ZEILEN) * TEXT_LAENGE;
         vsnprintf(ziel, TEXT_LAENGE, fmt, kopie);
         zeile_saeubern(ziel);
-        if (ziel[0]) s_text_nr++;               // leere Zeilen nicht zaehlen
+        if (ziel[0]) {                          // leere Zeilen nicht zaehlen
+            s_text_nr++;
+            if (!atomic_load(&s_rtc_eingefroren)) rtc_ablegen(ziel);
+        }
         xSemaphoreGive(s_lock);
     }
     va_end(kopie);
@@ -91,9 +162,23 @@ void logbuch_init(void) {
         s_text = NULL;
         return;
     }
+    rtc_uebernehmen();
     s_orig_vprintf = esp_log_set_vprintf(log_hook);
     ESP_LOGI("logbuch", "Mitschnitt laeuft: %d Zeilen, %d Frames (PSRAM)",
              TEXT_ZEILEN, FRAME_ANZAHL);
+}
+
+// s_vorher aendert sich nach logbuch_init() nicht mehr, keine Sperre noetig.
+size_t logbuch_vorher_anzahl(void) { return s_vorher_anzahl; }
+
+bool logbuch_vorher_holen(size_t i, char *puf, size_t len) {
+    if (!puf || i >= s_vorher_anzahl) return false;
+    strlcpy(puf, s_vorher + i * LOGBUCH_VORHER_LAENGE, len);
+    return true;
+}
+
+void logbuch_vorher_einfrieren(bool einfrieren) {
+    atomic_store(&s_rtc_eingefroren, einfrieren);
 }
 
 void logbuch_frame(bool tx, const uint8_t *daten, size_t len) {

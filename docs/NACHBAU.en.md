@@ -253,7 +253,7 @@ Wi-Fi runs through a second chip on the board, an ESP32-C6 with its own firmware
 No update is needed for a first run. The experience on a single board:
 
 - With the shipped version 2.3.2 the Wi-Fi worked, but there were occasional permanent dropouts. The controller detects a silent C6 and restarts itself while the heater is stopped.
-- After the update to 2.12.11 these dropouts have not occurred again. Whether this is the case on every board is open.
+- After the update to 2.12.11 they became rare: two failures in a good two weeks, both cleared by the restart. The firmware contains a workaround for the suspected cause; its long-term test is still pending.
 - Bluetooth reception of the wireless room sensor has only been tested with 2.12.11.
 
 If you want to update: you build the C6 image yourself from pinned sources and flash it through the web interface. The procedure, protection mechanisms and risks are described in [c6-wlan/README.md](../c6-wlan/README.md) (German, with an English summary). A failed C6 update can only be repaired by cable.
@@ -467,7 +467,7 @@ The web interface usually shows the reason directly.
 
 ### 12.4 Diagnostics
 
-Under **Settings**, **Diagnostics** tab, you can view the latest messages and the data traffic with the heater and download them as a ZIP. The diagnostics log is lost on a restart.
+Under **Settings**, **Diagnostics** tab, you can view the latest messages and the data traffic with the heater and download them as a ZIP. The diagnostics log is lost on a restart; only the last messages before it are kept and included in the ZIP, except after a power loss.
 
 ## 13. Updates and going back to the original
 

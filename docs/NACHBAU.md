@@ -245,7 +245,7 @@ Das WLAN läuft über einen zweiten Chip auf dem Board, einen ESP32-C6 mit eigen
 Für einen ersten Betrieb ist kein Update nötig. Die Erfahrung an einem einzelnen Board:
 
 - Mit der ausgelieferten Version 2.3.2 lief das WLAN, es gab aber gelegentlich dauerhafte Abbrüche. Die Steuerung erkennt einen stummen C6 und startet sich im Heizungsstillstand neu.
-- Nach dem Update auf 2.12.11 sind diese Abbrüche nicht mehr aufgetreten. Ob das an jedem Board so ist, ist offen.
+- Nach dem Update auf 2.12.11 wurden sie selten: zwei Ausfälle in gut zwei Wochen, beide durch den Neustart behoben. Gegen die vermutete Ursache enthält die Firmware eine Abhilfe, deren Langzeittest noch aussteht.
 - Der Bluetooth-Empfang des Funk-Raumfühlers ist nur mit 2.12.11 erprobt.
 
 Wenn du aktualisieren willst: Das C6-Abbild baust du selbst aus festgelegten Quellen und spielst es über die Weboberfläche ein. Ablauf, Schutzmechanismen und Risiken stehen in [c6-wlan/README.md](../c6-wlan/README.md). Ein fehlgeschlagenes C6-Update lässt sich nur per Kabel reparieren.
@@ -453,7 +453,7 @@ Die Weboberfläche zeigt den Grund meist direkt an.
 
 ### 12.4 Diagnose
 
-Unter **Einstellungen**, Reiter **Mitschnitt**, lassen sich die letzten Meldungen und der Datenverkehr mit der Heizung ansehen und als ZIP herunterladen. Der Mitschnitt geht bei einem Neustart verloren.
+Unter **Einstellungen**, Reiter **Mitschnitt**, lassen sich die letzten Meldungen und der Datenverkehr mit der Heizung ansehen und als ZIP herunterladen. Der Mitschnitt geht bei einem Neustart verloren; nur die letzten Meldungen davor bleiben erhalten und liegen im ZIP, außer nach einem Stromausfall.
 
 ## 13. Updates und Rückbau
 

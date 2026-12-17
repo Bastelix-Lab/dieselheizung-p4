@@ -12,6 +12,8 @@
 #include "esp_hosted.h"         // Heartbeat, Neuaufbau, Ereignisse des C6
 #include "ping/ping_sock.h"
 #include "c6_waechter.h"
+#include "logbuch.h"
+#include "esp_heap_caps.h"
 #include "controller.h"
 #include "tankstand.h"
 #include "heater_state.h"
@@ -506,6 +508,10 @@ static void c6_waechter_schritt(void) {
 
     const c6w_grund_t grund = s_waechter.ausloeser;
     if (grund == C6W_GRUND_KEINER) {
+        if (s_stoerung_gemeldet) {
+            logbuch_vorher_einfrieren(false);
+            ESP_LOGI(TAG, "C6-Waechter: Verbindung zum C6 steht wieder");
+        }
         s_stoerung_gemeldet = false;
     } else if (!s_stoerung_gemeldet) {
         s_stoerung_gemeldet = true;
@@ -517,6 +523,15 @@ static void c6_waechter_schritt(void) {
         else
             ESP_LOGE(TAG, "C6-Waechter: %s — P4-Neustart beim naechsten Heizungsstillstand",
                      c6w_grund_text(grund));
+        // Aus diesem Speicher holt sich der SDIO-Treiber seine Puffer.
+        const uint32_t dma = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
+        ESP_LOGW(TAG, "C6-Waechter: DMA-Speicher frei %u, groesster Block %u, Tiefststand %u Byte",
+                 (unsigned)heap_caps_get_free_size(dma),
+                 (unsigned)heap_caps_get_largest_free_block(dma),
+                 (unsigned)heap_caps_get_minimum_free_size(dma));
+        // Ab hier kommen nur noch Folgefehler. Heizt die Heizung, kann der
+        // Neustart Stunden auf sich warten lassen.
+        logbuch_vorher_einfrieren(true);
     }
     const bool steht = grund != C6W_GRUND_KEINER && heizung_steht();
     switch (c6w_entscheiden(&s_waechter, jetzt, steht)) {

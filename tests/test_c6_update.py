@@ -41,6 +41,8 @@ typedef int esp_err_t;
 #define CTRL_BUS_OK 1
 #define MALLOC_CAP_SPIRAM 1
 #define MALLOC_CAP_8BIT 2
+#define MALLOC_CAP_INTERNAL 4
+#define MALLOC_CAP_DMA 8
 static void mock_log(const char *tag, const char *format, ...) { (void)tag; (void)format; }
 #define ESP_LOGI mock_log
 #define ESP_LOGW mock_log
@@ -113,7 +115,11 @@ static void *heap_caps_malloc(size_t n, unsigned caps) {
     assert(n == C6_IMAGE_SIZE && caps == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     return no_image_memory ? NULL : allocate(n, false);
 }
-static size_t heap_caps_get_free_size(unsigned caps) { assert(caps == MALLOC_CAP_SPIRAM); return 1000000; }
+static size_t heap_caps_get_free_size(unsigned caps) {
+    if (caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)) return 90000;
+    assert(caps == MALLOC_CAP_SPIRAM); return 1000000; }
+static size_t heap_caps_get_largest_free_block(unsigned caps) { assert(caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)); return 31000; }
+static size_t heap_caps_get_minimum_free_size(unsigned caps) { assert(caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)); return 50000; }
 static const char *esp_err_to_name(int err) { (void)err; return "scripted"; }
 static int64_t esp_timer_get_time(void) { return now_us; }
 static const int *esp_ota_get_running_partition(void) { return &p4_app_state; }

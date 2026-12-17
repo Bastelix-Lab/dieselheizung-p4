@@ -22,6 +22,7 @@ const fixture={
     t:300*i,tx:i%2===0,b:'7816000016163605DC10CC78013208230500EB470DAC0000'
   }))},
   '/api/log':{stand:2,ab:0,zeilen:['I (30) ctrl: bereit','W (99) ctrl: Fühler "Flur" fehlt\nzweite Zeile']},
+  '/api/log?was=vorher':{stand:1,ab:0,zeilen:['W (9) H_SDIO_DRV: RX buffer alloc failed']},
   '/api/state':{run_state:0,on:false,bus_ok:false,ist:-5,soll:22,soll_hz:1.5},
   '/api/settings':{version:'2026.10.31-test3',not_hz:1.5,fuehler:[{name:'Küche',id:'test'}]}
 };
@@ -102,6 +103,7 @@ try{
   const erwartet=Object.fromEntries([
     ['bus-frames.json',fixture['/api/log?was=frames']],
     ['meldungen.json',fixture['/api/log']],
+    ['meldungen-vor-neustart.json',fixture['/api/log?was=vorher']],
     ['zustand.json',fixture['/api/state']],
     ['einstellungen.json',fixture['/api/settings']]
   ]);
@@ -110,7 +112,7 @@ try{
     'import json,sys,zipfile; from pathlib import Path; p=Path(sys.argv[1]); e=json.loads((p/"erwartet.json").read_text()); z=zipfile.ZipFile(p/"diagnose.zip"); assert z.testzip() is None; assert z.namelist()==list(e); assert all(json.loads(z.read(n).decode("utf-8"))==v for n,v in e.items()); assert len(json.loads(z.read("bus-frames.json"))["frames"])==1200',
     temp]);
 }finally{await fs.rm(temp,{recursive:true,force:true});}
-console.log('OK: ZIP mit vier vollständigen Dateien, CRC32, UTF-8 und 1200 Bus-Frames');
+console.log('OK: ZIP mit fünf vollständigen Dateien, CRC32, UTF-8 und 1200 Bus-Frames');
 
 for(const fehler of ['http','json','schema','netz','timeout']){
   const fall=umgebung(fehler);

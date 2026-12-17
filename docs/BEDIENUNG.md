@@ -354,7 +354,8 @@ Meldungen der Steuerung und Datenverkehr mit der Heizung: die letzten 400
 Meldungen und 1200 Datenpakete. Bei laufender Heizung reichen die Datenpakete
 nur wenige Minuten zurück. **Diagnose als ZIP herunterladen** sichert alles in
 einer Datei für die Fehlersuche. Der Mitschnitt liegt nur im Arbeitsspeicher
-und geht bei einem Neustart verloren.
+und geht bei einem Neustart verloren. Nur die letzten Meldungen vor dem Neustart
+bleiben erhalten und liegen im ZIP, außer nach einem Stromausfall.
 
 ## Teil 3: Tankvorrat
 
