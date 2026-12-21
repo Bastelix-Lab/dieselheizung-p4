@@ -24,7 +24,8 @@ JSON-Feldnamen, Parameter und Befehle sind deutsch und bleiben es unabhängig vo
 | `GET /api/tankwaage` | Angemeldete Direktwaagen auflisten oder Identität einer Waage melden |
 | `POST /api/tankwaage` | Bruttogewicht oder ausdrücklicher Sensorausfall einer Direktwaage |
 | `GET /api/raumtemp?t=…` | Raumtemperatur von außen melden, optional mit BLE-Anmeldung |
-| `GET /api/ble` | Diagnose des BLE-Empfangs der Raumfühler |
+| `GET /api/ble` | Diagnose des BLE-Empfangs der Raumfühler, Stand der Kopplung |
+| `POST /api/ble` | Bluetooth-Fühler koppeln und entfernen; ein Befehl als `text/plain` |
 | `GET /api/wifi` | WLAN-Status und Hotspot-Zugang |
 | `GET /api/wifi/scan` | Sichtbare WLAN-Netze suchen |
 | `POST /api/wifi/save` | WLAN-Zugangsdaten speichern; das Gerät startet neu |
@@ -315,9 +316,29 @@ Ein Fühler sollte erst nach `"ble_empfang": true` auf BLE umschalten und bei `f
 
 ### Diagnose: `GET /api/ble`
 
-`GET /api/ble` liefert `zustand` (`aus`, `startet`, `bereit`, `scannt`, `fehler`), `fehler`, `regelt` (`true`), `frisch_s` (150), `scan` mit `intervall_ms` und `fenster_ms`, `ereignisse` (alle empfangenen Advertisings angemeldeter Adressen), `fremde` und die Liste `fuehler`. Je Fühler stehen dort `id`, `name`, `ble`, `empfangen`, `meldungen` (neue Zählerstände), `kopien`, `verpasst`, `spruenge` (Zählersprung nach einem Kaltstart des Fühlers), `veraltet`, `mic_fehler`, `format_fehler`, `weitergegeben` (in die Raumtemperatur übernommene Meldungen), `frisch`, `rssi`, `rssi_min`, `rssi_max` und nach dem ersten gültigen Paket `letzte_s`, `zaehler`, `grad`, `feuchte` und `spannung_v`.
+`GET /api/ble` liefert `zustand` (`aus`, `startet`, `bereit`, `scannt`, `fehler`), `fehler`, `regelt` (`true`), `frisch_s` (150), `scan` mit `intervall_ms` und `fenster_ms`, `ereignisse` (alle empfangenen Advertisings angemeldeter Adressen), `fremde` und die Liste `fuehler`. Je Fühler stehen dort `id`, `name`, `ble`, `empfangen`, `meldungen` (neue Zählerstände), `kopien`, `verpasst`, `spruenge` (Zählersprung nach einem Kaltstart des Fühlers), `veraltet`, `mic_fehler`, `format_fehler`, `weitergegeben` (in die Raumtemperatur übernommene Meldungen), `frisch`, `rssi`, `rssi_min`, `rssi_max` und nach dem ersten gültigen Paket `letzte_s`, `zaehler`, `grad`, `feuchte`, `spannung_v` und `akku_schwach` (unter 3,0 V).
 
-Gescannt wird passiv und nur nach angemeldeten Adressen, 40 ms von 160 ms. Die Abfrage selbst löst nichts aus.
+Per Bluetooth gekoppelte Fühler haben `gekoppelt: true`. Für sie gelten zusätzlich `status_vor_s` (Sekunden seit der letzten Rückmeldung an den Fühler), `status_fehler` (Fehlversuche in Folge) und `wird_entfernt`.
+
+`kopplung` enthält `phase` (`aus`, `sucht`, `verbindet`, `code`, `prueft`, `fertig`, `fehler`) und `rest_s`, in der Phase `code` zusätzlich `code` als Text mit sechs Ziffern, bei `fehler` `text` (deutsch) und bei `fertig` `name`.
+
+Gescannt wird passiv und nur nach angemeldeten Adressen, 40 ms von 160 ms. Nur während der Suche nach einem neuen Fühler ist der Scan offen, höchstens eine Minute. Die Abfrage selbst löst nichts aus.
+
+### Koppeln und entfernen: `POST /api/ble`
+
+Der Rumpf ist genau ein Befehl:
+
+| Rumpf | Wirkung |
+|---|---|
+| `start` | Suche nach einem Fühler beginnen, der unten „Heizung: Fühler koppeln“ zeigt |
+| `ja 123456` | Der angezeigte Code stimmt mit dem des Fühlers überein |
+| `nein 123456` | Er stimmt nicht überein |
+| `ende` | Kopplung abbrechen oder Ergebnis wegräumen |
+| `entfernen <id>` | Fühler abmelden und löschen |
+
+Die Antwort ist der Stand wie bei `GET /api/ble` mit `ok`. HTTP 409 heißt, dass dieser Code nicht mehr ansteht oder die `id` unbekannt ist, HTTP 400, dass der Befehl unvollständig oder unbekannt ist. Ob die Suche möglich war, steht in `kopplung`. Der Code gehört zur Antwort, damit eine veraltete Seite keinen neuen bestätigt. Er muss mit der Anzeige des Fühlers verglichen werden; ein Skript, das ihn ungesehen bestätigt, hebelt die Prüfung aus.
+
+Eine PIN verlangt der Endpunkt nicht. Es gilt dieselbe Vertrauensgrenze wie beim Melden von Temperaturen.
 
 ## Firmware-Update des P4: `POST /api/ota`
 
@@ -406,7 +427,8 @@ JSON field names, query parameters and commands are German and stay German regar
 | `GET /api/tankwaage` | List known direct scales, or announce a scale identity with `id` and `name` |
 | `POST /api/tankwaage` | Gross weight or explicit sensor failure from a direct scale, flat JSON, max. 256 bytes |
 | `GET /api/raumtemp?t=…` | Report a room temperature (`name`, `id`, `feuchte` optional; `ble` and `key` register a BLE sensor) |
-| `GET /api/ble` | Diagnostics of BLE reception from room sensors |
+| `GET /api/ble` | Diagnostics of BLE reception from room sensors, pairing state |
+| `POST /api/ble` | Pair and remove Bluetooth sensors; body is one command as `text/plain` |
 | `GET /api/wifi`, `GET /api/wifi/scan`, `POST /api/wifi/save` | Wi-Fi status, scan, save credentials (device reboots) |
 | `GET /api/mqtt`, `POST /api/mqtt/save` | Show and save MQTT access; the password is never returned |
 | `GET /api/pin?pin=…`, `POST /api/pin` | Check and change the device PIN; five wrong attempts lock it for 60 s |
@@ -426,6 +448,7 @@ Key rules:
 - Tank source via `/api/settings`: `tank_quelle` 0 manual, 1 Home Assistant / MQTT, 2 direct scale (`tank_waage_id` is its 12-digit MAC). `tank_tara_g` is the empty weight in grams (0 to 30000), `tank_kapazitaet_ml` the capacity in ml (1000 to 100000, default 20000). Scales always report gross weight in kg; the P4 subtracts the tare.
 - Direct scale: report a sensor failure explicitly as `"gewicht_kg":null,"gueltig":false`. Bad requests return 400, a temporarily busy tank manager 503.
 - BLE room sensors register their address and AES key through `/api/raumtemp` (max. four). Valid new BTHome v2 packets then feed the room temperature; a sensor should switch to BLE only after the reply reports `"ble_empfang": true`.
+- Pairing a Bluetooth sensor via `POST /api/ble`: `start`, then poll `GET /api/ble` until `kopplung.phase` is `code`, compare `kopplung.code` with the sensor's display and answer `ja <code>` or `nein <code>`. `ende` cancels, `entfernen <id>` removes a sensor. 409 means the code is no longer pending or the id is unknown, 400 an invalid command.
 - C6 update: HTTP 202 means accepted, not successful. Rejections carry `error`: `pin` (403), `standstill` or `p4_probe` (409), `busy` or `memory` (503), `image`, `upload` or `version` (400). Once the transfer to the C6 has begun, the P4 always reboots. Do not retry automatically after a network drop; check `result` and `running` first. See [c6-wlan](../c6-wlan/README.md).
 
 Wiring and setup are described in [NACHBAU.md](NACHBAU.md), operation in [BEDIENUNG.md](BEDIENUNG.md), MQTT in [HOME_ASSISTANT.md](HOME_ASSISTANT.md).

@@ -21,6 +21,8 @@
 #include "heater_state.h"
 #include "controller.h"
 #include "raumtemp.h"
+#include "ble_empfang.h"
+#include "fuehlerfunk.h"
 
 static const char *TAG = "mqtt";
 
@@ -38,6 +40,8 @@ static char s_base[32];                        // dieselheizung/a1b2c3
 static char s_tank_topic[64];
 static char s_rt_topic[MQTT_TOPIC_MAX];        // Abo fuer die Raumtemperatur
 static volatile bool s_feuchte_bekannt;        // je Luftfeuchte gesehen?
+static volatile bool s_akku_bekannt;           // je Akkuspannung des Regelfuehlers gesehen?
+static volatile bool s_disc_neu;               // Discovery beim naechsten Takt neu senden
 
 static void kennung_bauen(void) {
     if (s_id[0]) return;
@@ -337,6 +341,26 @@ static void discovery_publizieren(void) {
             s_id, s_base, raum);
         disc_senden("sensor", "raum_feuchte", buf);
     }
+
+    // Ebenso der Akku: nur Bluetooth-Fuehler am Akku melden ihn.
+    if (s_akku_bekannt) {
+        snprintf(buf, sizeof(buf),
+            "{\"name\":\"Akku\",\"uniq_id\":\"%s_raum_akku\","
+            "\"stat_t\":\"%s/state\","
+            "\"val_tpl\":\"{%% if value_json.raum_akku_v is defined %%}"
+            "{{ value_json.raum_akku_v }}{%% endif %%}\","
+            "\"dev_cla\":\"voltage\",\"unit_of_meas\":\"V\",\"ent_cat\":\"diagnostic\",%s}",
+            s_id, s_base, raum);
+        disc_senden("sensor", "raum_akku", buf);
+        snprintf(buf, sizeof(buf),
+            "{\"name\":\"Akku schwach\",\"uniq_id\":\"%s_raum_akku_schwach\","
+            "\"stat_t\":\"%s/state\","
+            "\"val_tpl\":\"{%% if value_json.raum_akku_schwach is defined %%}"
+            "{{ 'ON' if value_json.raum_akku_schwach else 'OFF' }}{%% else %%}None{%% endif %%}\","
+            "\"dev_cla\":\"battery\",\"ent_cat\":\"diagnostic\",%s}",
+            s_id, s_base, raum);
+        disc_senden("binary_sensor", "raum_akku_schwach", buf);
+    }
 }
 
 // --- State -------------------------------------------------------------------
@@ -367,6 +391,17 @@ static void state_publizieren(void) {
     cJSON_AddStringToObject(o, "temp_quelle", s.temp_quelle);
     uint8_t feuchte;
     if (raumtemp_feuchte(&feuchte)) cJSON_AddNumberToObject(o, "feuchte", feuchte);
+    char regel[RAUMTEMP_ID_MAX];
+    uint16_t akku_mV;
+    raumtemp_regelfuehler(regel, sizeof(regel));
+    if (ble_empfang_akku(regel, &akku_mV)) {
+        cJSON_AddNumberToObject(o, "raum_akku_v", akku_mV / 1000.0);
+        cJSON_AddBoolToObject(o, "raum_akku_schwach", akku_mV < FF_AKKU_WARN_MV);
+        if (!s_akku_bekannt) {
+            s_akku_bekannt = true;
+            s_disc_neu = true;      // Akku-Entitaeten nachreichen
+        }
+    }
     cJSON_AddNumberToObject(o, "ist", s.ist_temp);
     cJSON_AddBoolToObject(o, "temp_ok", s.temp_gueltig);
     cJSON_AddNumberToObject(o, "soll", s.soll_temp);
@@ -431,7 +466,6 @@ static void state_publizieren(void) {
 // MQTT-Task: die Config-Puffer (>1 KiB) wuerden den Stack des Webserver-
 // oder LVGL-Tasks sprengen (auf der Hardware passiert: Absturz beim
 // Pumpengrenzen-Setzen mit verbundenem Broker).
-static volatile bool s_disc_neu;
 
 static void publish_task(void *arg) {
     for (;;) {

@@ -56,6 +56,9 @@ for(const scenario of [
  {name:'desktop-connection-en',width:1440,height:1000,view:'connection',language:'en'},
  {name:'desktop-c6-update',width:1440,height:1000,view:'maintenance'},
  {name:'desktop-c6-update-en',width:1440,height:1000,view:'maintenance',language:'en'},
+ {name:'desktop-pairing',width:1440,height:1000,view:'pairing'},
+ {name:'mobile-pairing',width:360,height:780,view:'pairing'},
+ {name:'mobile-pairing-en',width:360,height:780,view:'pairing',language:'en'},
  {name:'mobile-main',width:390,height:844,view:'main'},
  {name:'mobile-consumption',width:390,height:844,view:'consumption'},
  {name:'mobile-consumption-en',width:360,height:780,view:'consumption',language:'en'},
@@ -72,12 +75,14 @@ for(const scenario of [
    const view=${JSON.stringify(scenario.view)};
    if(view==='consumption')verbrauchOeffnen();
    if(view==='settings'){setupOeffnen();setupTabZeigen('verbrauch');await setupLaden();}
+   if(view==='pairing'){window.__ble={kopplung:{phase:'code',rest_s:21,code:'021398'},fuehler:[{id:'f2b64d6ec170',name:'Raumfühler im Gartenhaus',gekoppelt:true,wird_entfernt:false,frisch:true,letzte_s:12,rssi:-71,spannung_v:2.94,akku_schwach:true}]};setupOeffnen();setupTabZeigen('heizung');await setupLaden();}
    if(view==='connection'){setupOeffnen();setupTabZeigen('verbindung');await setupLaden();}
    if(view==='maintenance'){setupOeffnen();setupTabZeigen('wartung');await setupLaden();await c6StatusLaden();}
    if(${JSON.stringify(scenario.language||'de')}==='en')await languageToggle();
    await new Promise(r=>setTimeout(r,100));
    if(view==='maintenance')document.getElementById('c6Version').scrollIntoView({block:'center'});
-   const active=view==='consumption'?document.querySelector('#verbrauchModal .sheet'):(view==='settings'||view==='maintenance'||view==='connection')?document.querySelector('#modal .sheet'):document.querySelector('.app');
+   if(view==='pairing')document.getElementById('bleText').scrollIntoView({block:'center'});
+   const active=view==='consumption'?document.querySelector('#verbrauchModal .sheet'):(view==='settings'||view==='maintenance'||view==='connection'||view==='pairing')?document.querySelector('#modal .sheet'):document.querySelector('.app');
    const rect=active.getBoundingClientRect();
    const visible=[...active.querySelectorAll('input,select,button,.srow,strong')].filter(e=>e.getBoundingClientRect().width>0);
    const overflowing=visible.filter(e=>{const r=e.getBoundingClientRect();return r.left<rect.left-1||r.right>rect.right+1}).map(e=>e.id||e.className||e.tagName);

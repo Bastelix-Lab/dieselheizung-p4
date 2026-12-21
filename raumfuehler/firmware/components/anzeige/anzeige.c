@@ -87,16 +87,25 @@ static void kopf_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
     const size_t l = strlen(id);
     const char *kurz = (l >= 4) ? id + l - 4 : id;
 
-    const int kennung_x = zf_text_rechts(zf, &schrift_klein, RAND_RECHTS,
-                                         KOPF_Y, kurz, true);
-    (void)kennung_x;
+    (void)zf_text_rechts(zf, &schrift_klein, RAND_RECHTS, KOPF_Y, kurz, true);
+    int rechts = RAND_RECHTS - zf_textbreite(&schrift_klein, kurz);   // linke Kante der Kennung
+
+    // Akku: Rahmen mit Pol und bis zu drei Balken, links neben der Kennung.
+    if (d->akku_zeigen) {
+        const int b = 19, h = 10, x = rechts - 6 - b - 2, y = KOPF_Y + 4;
+        zf_rahmen(zf, x, y, b, h, true);
+        zf_rechteck(zf, x + b, y + 3, 2, h - 6, true);
+        const unsigned n = d->akku_balken > 3 ? 3 : d->akku_balken;
+        for (unsigned i = 0; i < n; i++)
+            zf_rechteck(zf, x + 2 + (int)i * 5, y + 2, 4, h - 4, true);
+        rechts = x;
+    }
 
     // Der Name darf 23 Byte haben — mehr Pixel, als hier Platz ist. Was
     // nicht passt, wird gekuerzt statt in die Kennung hineinzulaufen.
     char name[32];
     snprintf(name, sizeof(name), "%s", d->name ? d->name : "Raumfühler");
-    const int platz = (RAND_RECHTS - zf_textbreite(&schrift_klein, kurz) - 8)
-                      - RAND_LINKS;
+    const int platz = (rechts - 8) - RAND_LINKS;
     zf_text_kuerzen(&schrift_klein, name, sizeof(name), platz);
     zf_text(zf, &schrift_klein, RAND_LINKS, KOPF_Y, name, true);
 
@@ -138,6 +147,10 @@ static void messwert_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
 // sondern der Grund — das ist die Zeile, an der man ablesen soll, ob
 // das Geraet noch tut, wofuer es da ist.
 static void heizung_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
+    if (d->ungekoppelt) {
+        zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, "nicht gekoppelt", true);
+        return;
+    }
     if (!d->verbunden) {
         zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, "keine Verbindung", true);
         return;
@@ -179,7 +192,12 @@ static void heizung_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
 // was nur erklaert.
 static const char *fusstext(const anzeige_daten_t *d, char *puffer, size_t len) {
     if (isnan(d->grad))  return "Sensor antwortet nicht";
-    if (!d->verbunden)   return "Hotspot der Heizung nicht gefunden";
+    // Vor allem anderen: Ist der Akku leer, sagt dieses Bild gar nichts mehr.
+    if (d->akku_schwach) return "Akku schwach, bitte laden";
+    // Ungekoppelt misst der Fuehler trotzdem; die Zeile sagt, was zu tun ist.
+    if (d->ungekoppelt)  return "Heizung: Fühler koppeln";
+    if (!d->verbunden)   return d->nur_ble ? "Heizung meldet sich nicht"
+                                           : "Hotspot der Heizung nicht gefunden";
 
     if (d->zustand_gueltig && d->fehler != 0) {
         snprintf(puffer, len, "Störung E-%02d", d->fehler);
@@ -218,4 +236,20 @@ void anzeige_bauen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
     zf_text_kuerzen(&schrift_klein, zeile, sizeof(zeile),
                     RAND_RECHTS - RAND_LINKS);
     zf_text(zf, &schrift_klein, RAND_LINKS, FUSS_Y, zeile, true);
+}
+
+void anzeige_hinweis(zeichenflaeche_t *zf, const char *kopf, const char *gross,
+                     const char *zeile, const char *fuss) {
+    zf_loeschen(zf);
+    zf_text(zf, &schrift_klein, RAND_LINKS, KOPF_Y, kopf, true);
+    zf_rechteck(zf, 0, KOPFLINIE_Y, ZF_BREITE, 1, true);
+
+    if (gross) {
+        const int x = (ZF_BREITE - zf_textbreite(&schrift_gross, gross)) / 2;
+        zf_text(zf, &schrift_gross, x, GROSS_ZEILE, gross, true);
+    }
+    zf_text(zf, &schrift_mittel, RAND_LINKS, gross ? HEIZUNG_Y : GROSS_OBEN + 16, zeile, true);
+
+    zf_rechteck(zf, 0, FUSSLINIE_Y, ZF_BREITE, 1, true);
+    zf_text(zf, &schrift_klein, RAND_LINKS, FUSS_Y, fuss, true);
 }

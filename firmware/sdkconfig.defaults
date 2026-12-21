@@ -113,13 +113,13 @@ CONFIG_LV_USE_CLIB_MALLOC=y
 # schlaegt zu (DPI-Panels koennen swap_xy/mirror nicht selbst).
 CONFIG_LVGL_PORT_ENABLE_PPA=y
 
-# BLE-Empfang der Raumfuehler: Der Bluetooth-Controller sitzt im C6,
+# Bluetooth zu den Raumfuehlern: Der Bluetooth-Controller sitzt im C6,
 # NimBLE als Host laeuft auf dem P4, HCI ueber dieselbe SDIO-Verbindung wie
-# das WLAN (ESP-Hosted, VHCI). Nur die Beobachterrolle: kein Verbinden, kein
-# eigenes Advertising, keine Kopplung — der P4 hoert ausschliesslich zu.
-# Die Central-Rolle ist nur eingeschaltet, weil der HCI-Treiber von
-# ESP-Hosted den ACL-Datenweg von NimBLE fest verlinkt; ohne eine
-# Verbindungsrolle fehlt ble_transport_to_hs_acl_impl. Es wird nie verbunden.
+# das WLAN (ESP-Hosted, VHCI). Beobachter: hoert die Messwerte mit. Central:
+# koppelt die reinen Bluetooth-Fuehler (nRF52840) und schreibt ihnen den
+# Zustand der Heizung, immer nur eine Verbindung. Gekoppelt wird nur mit LE
+# Secure Connections und Zahlenvergleich; die Bindungen liegen im NVS, eine je
+# Fuehlerplatz (BLE_FUEHLER_MAX).
 # Speicher des Stacks im PSRAM, damit der interne RAM fuer DMA frei bleibt.
 CONFIG_BT_ENABLED=y
 CONFIG_BT_CONTROLLER_DISABLED=y
@@ -133,8 +133,21 @@ CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
 CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
 CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
-CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_LEGACY=n
+CONFIG_BT_NIMBLE_SM_SC=y
+# Schluessel beim Koppeln mit mbedTLS statt TinyCrypt rechnen. In ESP-IDF 5.5.5
+# bindet tinycrypt/src/ecc_dh.c soc/soc_caps.h nicht ein: Auf dem P4 (ECC-
+# Hardware, aber kein eigener Bluetooth-Controller) bereitet es den Skalar fuer
+# die Software-Rechnung auf, ecc.c schickt ihn dann abgeschnitten an die
+# Hardware. Der DHKey wird falsch, jede Kopplung scheitert am DHKey-Check,
+# obwohl beide Seiten denselben Code zeigen. mbedTLS nutzt die Hardware richtig.
+CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS=y
+CONFIG_BT_NIMBLE_CRYPTO_STACK_MBEDTLS=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_BONDS=4
 CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
-CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
+# 7 kB: Schluesselaustausch (P-256) und NVS laufen in der Host-Aufgabe.
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=7168
 CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y

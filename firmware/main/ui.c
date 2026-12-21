@@ -12,6 +12,7 @@
 #include "ui.h"
 #include <stdarg.h>
 
+#include "ble_link.h"
 #include "bluewire.h"
 #include "controller.h"
 #include "c6_update.h"
@@ -317,7 +318,7 @@ static const char *const s_hilfe_texte[HILFE_ANZAHL] = {
     "Grenzen und Speichern\nVorgabe: Start bei/unter 12 °C, Stopp bei/über 15 °C. Beide Grenzen sind von 8 bis 35 °C einstellbar; dazwischen muss mindestens 1 °C liegen. Erst Sichern übernimmt den Entwurf. Zum Aktivieren muss Thermostat gewählt sein. Zwischen den Grenzen bleibt der bisherige Zustand erhalten.\n\nLaufzeit und Pause\nEin Temperaturstopp wartet zehn Minuten ab bestätigtem Läuft ab. Die Zündphase wird nicht abgebrochen; die Temperatur kann deshalb über die obere Grenze steigen. Den vollständigen Nachlauf abwarten, danach zehn Minuten Pause ab Aus/Standby. Auch nach Einschalten des P4 oder erneutem Aktivieren gilt diese Pause.\n\nStartfreigaben\nTank unter 5 % oder Vorrat unbekannt: kein neuer Start. Laufender Heizbetrieb wird dadurch nicht gestoppt. Ohne gültige Raumtemperatur kein Start; eine laufende Heizung nutzt bei Fühlerausfall die eingestellte Ersatzfrequenz.\n\nStopp und Stromausfall\nStopp deaktiviert die Automatik und fährt kontrolliert herunter. Automatik nur auszuschalten stoppt einen laufenden Heizbetrieb nicht. Nach Stromausfall darf eine gespeicherte aktive Automatik mit gültigen Temperatur-, Bus- und Tankdaten wieder übernehmen.\n\nHA, Zeitpläne und Fehler\nDie P4-Zeitpläne pausieren bei lokaler Automatik. Andere Start-, Sollwert-, Hz- und Vorfüllbefehle sind gesperrt. Eine konkurrierende HA-Automation abschalten: Ihr Stopp würde die lokale Automatik deaktivieren. Nach Fehlstart, Heizungsfehler oder unerwartetem Betriebsende die Ursache prüfen und Automatik bewusst aus- und wieder einschalten. Mit direkt verfügbaren Fühler- und Tankdaten ist kein HA oder Internet nötig.",
     "Zeitpläne bedienen\nÄndern öffnet den gewählten Eintrag. Tage, Ein- und Ausschaltzeit, Solltemperatur und aktiv einstellen; erst Sichern speichert. Vier Einträge sind möglich. Eine Ausschaltzeit vor der Einschaltzeit führt über Mitternacht.\n\nUhr und Startsperren\nOhne gültige Uhrzeit schaltet kein Zeitplan. Neue Starts brauchen eine frische Heizungsantwort und gültigen Vorrat über der Startsperre. Nachlauf wird nicht abgebrochen.\n\nZusammenspiel\nDie lokale Heizautomatik pausiert alle P4-Zeitpläne. Nach ihrem Ausschalten wird kein verstrichener Start nachgeholt. Ein manueller Stopp hat Vorrang vor dem laufenden Plan; der nächste reguläre Schaltpunkt kann wieder schalten.\n\nUnbeaufsichtigter Betrieb\nVor Aktivierung Auspuff, Zuluft, Versorgung und Tank prüfen. Zum normalen Stoppen das Netzteil nicht abschalten.",
     "Eintrag bearbeiten\nAktiv schaltet diesen Eintrag ein oder aus. Gewählte Wochentage werden hervorgehoben. Stunden ändern sich einzeln, Minuten in Fünferschritten. Die Solltemperatur ist von 8 bis 35 °C einstellbar.\n\nSichern und Zurück\nSichern übernimmt alle Werte dieses Eintrags. Zurück verlässt den Editor ohne Speichern. Ein Sprachwechsel oder die Hilfe verändert den Entwurf nicht.\n\nSchaltverhalten\nBei Ausschaltzeit vor Einschaltzeit läuft das Zeitfenster über Mitternacht. Gleiche Ein- und Ausschaltzeit bedeutet ein Zeitfenster von 24 Stunden. Eine gültige Uhrzeit und die üblichen Startfreigaben sind erforderlich; die lokale Automatik pausiert Zeitpläne.",
-    "Betriebsart\nThermostat regelt nach dem ausgewählten Raumfühler. Fest-Hz arbeitet ohne Temperaturregelung; die Hauptseite wählt direkt die Pumpenfrequenz. Mehr Hertz bedeutet mehr Brennstoff und Wärme. Lokale Automatik benötigt Thermostatbetrieb.\n\nRegelfühler\nAntippen wählt einen der direkt gemeldeten Fühler. Es regelt immer nur eine Quelle. Fehlt der gewählte externe Fühler, wird ein gültiger eingebauter Fühler verwendet. Fehlt jeder gültige Raumwert, nutzt eine laufende Heizung die Ersatzfrequenz; lokale Automatik startet dann nicht neu.\n\nVerbindung\nEine geänderte Verbindungsart wirkt nach Neustart. Im Hotspotbetrieb ist die Webseite unter 192.168.4.1 erreichbar. Name und Zugangsdaten des Geräte-WLANs stehen auf Übersicht. Heim-WLAN und optional MQTT lassen sich über die Webseite einrichten.\n\nTank und Neustart\nTank / Nachfüllen öffnet die Vorratsverwaltung. Unter 5 % oder bei unbekanntem Vorrat bleiben neue Starts gesperrt. Ein P4-Neustart ersetzt keinen Heizungsstopp; bei laufender Heizung zuerst den gewünschten Betriebszustand bewusst festlegen.",
+    "Betriebsart\nThermostat regelt nach dem ausgewählten Raumfühler. Fest-Hz arbeitet ohne Temperaturregelung; die Hauptseite wählt direkt die Pumpenfrequenz. Mehr Hertz bedeutet mehr Brennstoff und Wärme. Lokale Automatik benötigt Thermostatbetrieb.\n\nRegelfühler\nAntippen wählt einen der direkt gemeldeten Fühler. Es regelt immer nur eine Quelle. Fehlt der gewählte externe Fühler, wird ein gültiger eingebauter Fühler verwendet. Fehlt jeder gültige Raumwert, nutzt eine laufende Heizung die Ersatzfrequenz; lokale Automatik startet dann nicht neu.\n\nFühler koppeln\nNimmt einen Bluetooth-Fühler auf, der unten \"Heizung: Fühler koppeln\" zeigt. Fühler und Display zeigen danach denselben Code; erst nach der Bestätigung hier oder auf der Webseite wird er übernommen. Entfernen geht auf der Webseite.\n\nVerbindung\nEine geänderte Verbindungsart wirkt nach Neustart. Im Hotspotbetrieb ist die Webseite unter 192.168.4.1 erreichbar. Name und Zugangsdaten des Geräte-WLANs stehen auf Übersicht. Heim-WLAN und optional MQTT lassen sich über die Webseite einrichten.\n\nTank und Neustart\nTank / Nachfüllen öffnet die Vorratsverwaltung. Unter 5 % oder bei unbekanntem Vorrat bleiben neue Starts gesperrt. Ein P4-Neustart ersetzt keinen Heizungsstopp; bei laufender Heizung zuerst den gewünschten Betriebszustand bewusst festlegen.",
     "Geschützter Bereich\nDer PIN schützt Betriebsparameter. Pumpen- und Lüftergrenzen bestimmen das Verbrennungsgemisch. Nur passende, bekannte Werte einstellen; ein Übertragen an die Heizung kann deren gespeicherte Werte ändern.\n\nVorfüllen\nVorfüllen fördert Diesel ohne Zündung. Es ist nur bei bestätigtem Stillstand erlaubt und endet spätestens nach 30 Sekunden. Taste gedrückt halten; Loslassen stoppt sofort. Wischen verhindert versehentliches Auslösen. Fehlende Busantwort oder Startsperre brechen ab. Unter 5 % oder bei unbekanntem Vorrat bleibt Vorfüllen gesperrt; ebenso bei lokaler Automatik.\n\nHilfe ist keine Freigabe\nDas Öffnen dieser Hilfe entsperrt keinen PIN und sendet keine Heizungsbefehle. Bei Startproblemen oder Fehlern zuerst Ursache, Versorgung und Verkabelung prüfen.",
     "Geräteinformationen\nVersion und Erstellungszeit kennzeichnen die installierte Firmware. Freier interner Speicher und PSRAM helfen bei der Diagnose. Adresse zeigt die aktuelle Verbindung.\n\nEigenes WLAN\nDie hier angezeigten Zugangsdaten gehören zum Geräte-WLAN. Sie sind für die direkte Verbindung gedacht und sollten nicht in öffentlichen Screenshots erscheinen.\n\nUhr und Temperatur\nDie Uhrzeile nennt ihre Quelle, zum Beispiel Uhrenmodul oder Zeitserver. Eine dort angehängte Modultemperatur stammt vom Uhrenmodul, nicht vom Raumfühler. Zeitpläne brauchen eine gültige Uhrzeit; lokale Heizautomatik arbeitet mit Laufzeitmessung und braucht keine Wanduhr.\n\nDiagnose und Updates\nWeitere Einstellungen, Mitschnitte und Diagnose-Download liegen auf der Webseite. Firmware nur bei geeignetem Heizungszustand aktualisieren. Ein Update oder Neustart ersetzt keinen kontrollierten Heizungsstopp.",
 };
@@ -663,6 +664,28 @@ static void tank_zu_cb(lv_event_t *e) {
     s_tank_menge = s_tank_tara = s_tank_quelle = s_tank_kapazitaet = NULL;
     s_tank_add = s_tank_set = NULL;
 }
+// Dialog ueber allem: Die ganze Flaeche faengt Eingaben ab, kein Start/Wischen dahinter.
+static lv_obj_t *dialog_bauen(lv_obj_t **overlay) {
+    lv_obj_t *o = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(o, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_pos(o, 0, 0);
+    lv_obj_set_style_pad_all(o, 0, 0);
+    lv_obj_set_style_border_width(o, 0, 0);
+    lv_obj_set_style_radius(o, 0, 0);
+    lv_obj_set_style_bg_color(o, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_40, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *d = lv_obj_create(o);
+    lv_obj_set_size(d, 740, 440);
+    lv_obj_center(d);
+    lv_obj_set_style_bg_color(d, COL_CARD, 0);
+    lv_obj_set_style_text_font(d, &font_de_20, 0);
+    lv_obj_set_style_text_color(d, COL_TEXT, 0);      // sonst dunkel auf dunkel
+    lv_obj_set_flex_flow(d, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(d, 10, 0);
+    *overlay = o;
+    return d;
+}
 static lv_obj_t *tank_button(lv_obj_t *parent, const char *text, lv_event_cb_t cb, intptr_t arg) {
     lv_obj_t *b = lv_button_create(parent);
     lv_obj_set_height(b, 42);
@@ -734,23 +757,7 @@ static void tank_auf_cb(lv_event_t *e) {
     (void)e;
     if (s_tank_dialog) return;
     const settings_t cfg = settings_get();
-    // Die ganze Flaeche faengt Eingaben ab: kein Start/Wischen hinter dem Dialog.
-    s_tank_overlay = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(s_tank_overlay, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_pos(s_tank_overlay, 0, 0);
-    lv_obj_set_style_pad_all(s_tank_overlay, 0, 0);
-    lv_obj_set_style_border_width(s_tank_overlay, 0, 0);
-    lv_obj_set_style_radius(s_tank_overlay, 0, 0);
-    lv_obj_set_style_bg_color(s_tank_overlay, lv_color_black(), 0);
-    lv_obj_set_style_bg_opa(s_tank_overlay, LV_OPA_40, 0);
-    lv_obj_remove_flag(s_tank_overlay, LV_OBJ_FLAG_SCROLLABLE);
-    s_tank_dialog = lv_obj_create(s_tank_overlay);
-    lv_obj_set_size(s_tank_dialog, 740, 440);
-    lv_obj_center(s_tank_dialog);
-    lv_obj_set_style_bg_color(s_tank_dialog, lv_color_hex(0x18284F), 0);
-    lv_obj_set_style_text_font(s_tank_dialog, &font_de_20, 0);
-    lv_obj_set_flex_flow(s_tank_dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_row(s_tank_dialog, 10, 0);
+    s_tank_dialog = dialog_bauen(&s_tank_overlay);
     lv_obj_t *kopf = tank_reihe(s_tank_dialog);
     lv_obj_t *titel = lv_label_create(kopf);
     lv_label_set_text(titel, "Tank / Nachfüllen");
@@ -771,10 +778,110 @@ static void tank_auf_cb(lv_event_t *e) {
     s_tank_tara = tank_eingabe(s_tank_dialog, "Leergewicht (kg)", 30000, cfg.tank_tara_g);
     s_tank_kapazitaet = tank_eingabe(s_tank_dialog, "Tankgröße (l)", 100000, (int)cfg.tank_kapazitaet_ml);
     lv_spinbox_set_range(s_tank_kapazitaet, 1000, 100000);
-    tank_button(s_tank_dialog, "Tankkonfiguration speichern", tank_aktion_cb, 2);
+    tank_button(tank_reihe(s_tank_dialog), "Tankkonfiguration speichern", tank_aktion_cb, 2);
     s_tank_status = lv_label_create(s_tank_dialog);
     lv_obj_set_width(s_tank_status, LV_PCT(100));
     lv_label_set_text(s_tank_status, "Unter 5 %: kein Start/Vorfüllen. Heizbetrieb läuft weiter.");
+}
+
+// --- Fuehler koppeln ---------------------------------------------------------
+// Der Dialog haengt allein an der Phase der Kopplung: Er geht auch auf, wenn
+// sie auf der Webseite begonnen wurde, und zu, wenn dort jemand fertig ist.
+static lv_obj_t *s_kop_overlay, *s_kop_text, *s_kop_rest, *s_kop_code, *s_kop_ziffern[2];
+static lv_obj_t *s_kop_antwort, *s_kop_ende;
+static kopplung_t s_kop_bild;           // was gerade dasteht
+static language_t s_kop_sprache;
+
+static void kopplung_start_cb(lv_event_t *e) { (void)e; kopplung_starten(); }
+static void kopplung_ende_cb(lv_event_t *e) { (void)e; kopplung_beenden(); }
+static void kopplung_antwort_cb(lv_event_t *e) {
+    // Es gilt der angezeigte Code, nicht ein inzwischen neuer.
+    kopplung_antworten(s_kop_bild.code, (intptr_t)lv_event_get_user_data(e) == 1);
+}
+
+static void kopplung_dialog_bauen(void) {
+    lv_obj_t *d = dialog_bauen(&s_kop_overlay);
+    lv_obj_set_style_pad_row(d, 18, 0);
+    lv_obj_set_flex_align(d, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *titel = lv_label_create(d);
+    lv_label_set_text(titel, "Fühler koppeln");
+    lv_obj_set_style_text_font(titel, &font_de_28, 0);
+
+    s_kop_text = lv_label_create(d);
+    lv_obj_set_width(s_kop_text, LV_PCT(100));
+    lv_obj_set_style_text_align(s_kop_text, LV_TEXT_ALIGN_CENTER, 0);
+
+    // Zwei Dreiergruppen wie auf dem Fuehler; die grosse Schrift kennt kein Leerzeichen.
+    s_kop_code = lv_obj_create(d);
+    lv_obj_remove_style_all(s_kop_code);
+    lv_obj_set_size(s_kop_code, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(s_kop_code, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(s_kop_code, 28, 0);
+    for (int i = 0; i < 2; i++) {
+        s_kop_ziffern[i] = lv_label_create(s_kop_code);
+        lv_obj_set_style_text_font(s_kop_ziffern[i], &font_de_64, 0);
+        lv_obj_set_style_text_color(s_kop_ziffern[i], COL_TEXT, 0);
+    }
+
+    s_kop_rest = lv_label_create(d);
+    lv_obj_set_style_text_color(s_kop_rest, COL_TEXT_DIM, 0);
+
+    s_kop_antwort = tank_reihe(d);
+    lv_obj_t *ja = tank_button(s_kop_antwort, "Code stimmt", kopplung_antwort_cb, 1);
+    lv_obj_t *nein = tank_button(s_kop_antwort, "Code stimmt nicht", kopplung_antwort_cb, 0);
+    lv_obj_set_height(ja, 60);
+    lv_obj_set_height(nein, 60);
+    lv_obj_set_style_bg_color(ja, lv_color_hex(0x1F6B45), 0);
+    lv_obj_set_style_bg_color(nein, lv_color_hex(0x7A2E2E), 0);
+
+    lv_obj_t *unten = tank_reihe(d);
+    s_kop_ende = lv_obj_get_child(tank_button(unten, "Abbrechen", kopplung_ende_cb, 0), 0);
+}
+
+static void zeigen(lv_obj_t *o, bool sichtbar) {
+    if (sichtbar) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void kopplung_dialog_auffrischen(void) {
+    static const char *const TEXT[] = {
+        [KOPPLUNG_AUS]       = "",
+        [KOPPLUNG_SUCHT]     = "Suche Fühler. Unten muss \"Heizung: Fühler koppeln\" stehen, er muss nahe liegen.",
+        [KOPPLUNG_VERBINDET] = "Verbinde mit dem Fühler ...",
+        [KOPPLUNG_CODE]      = "Zeigt der Fühler denselben Code?",
+        [KOPPLUNG_PRUEFT]    = "Kopplung wird abgeschlossen ...",
+    };
+    const kopplung_t k = kopplung_stand();
+    if (k.phase == KOPPLUNG_AUS) {
+        if (s_kop_overlay) lv_obj_delete(s_kop_overlay);
+        s_kop_overlay = NULL;
+        return;
+    }
+    const bool neu = !s_kop_overlay;
+    if (neu) kopplung_dialog_bauen();
+    // Nur Aenderungen zeichnen, der Takt laeuft zweimal je Sekunde.
+    if (!neu && k.phase == s_kop_bild.phase && k.code == s_kop_bild.code &&
+        k.rest_s == s_kop_bild.rest_s && s_kop_sprache == s_ui_language) return;
+    s_kop_bild = k;
+    s_kop_sprache = s_ui_language;
+
+    const bool laeuft = k.phase < KOPPLUNG_FERTIG;
+    if (k.phase == KOPPLUNG_FERTIG) lv_label_set_text_fmt(s_kop_text, "Gekoppelt: %s", k.name);
+    else lv_label_set_text(s_kop_text, laeuft ? TEXT[k.phase] : k.text ? k.text : "");
+    lv_obj_set_style_text_color(s_kop_text, k.phase == KOPPLUNG_FERTIG ? COL_OK :
+                                            k.phase == KOPPLUNG_FEHLER ? COL_WARN : COL_TEXT, 0);
+    if (k.phase == KOPPLUNG_CODE) {
+        char ziffern[8];
+        snprintf(ziffern, sizeof(ziffern), "%06u", (unsigned)(k.code % 1000000));
+        ui_label_raw(s_kop_ziffern[1], ziffern + 3);
+        ziffern[3] = '\0';
+        ui_label_raw(s_kop_ziffern[0], ziffern);
+    }
+    zeigen(s_kop_code, k.phase == KOPPLUNG_CODE);
+    zeigen(s_kop_antwort, k.phase == KOPPLUNG_CODE);
+    zeigen(s_kop_rest, k.phase == KOPPLUNG_CODE || k.phase == KOPPLUNG_SUCHT);
+    lv_label_set_text_fmt(s_kop_rest, "noch %u s", (unsigned)k.rest_s);
+    lv_label_set_text(s_kop_ende, laeuft ? "Abbrechen" : "Schließen");
 }
 
 // Eine Verstellzeile: Beschriftung, Minus, Wert, Plus.
@@ -870,13 +977,18 @@ static void setup_bauen(void) {
     lv_label_set_text(rt, "Regelfühler");
     lv_obj_set_style_text_color(rt, COL_TEXT_DIM, 0);
 
-    s_btn_regel = lv_button_create(s_screen_setup);
-    lv_obj_set_size(s_btn_regel, LV_PCT(100), 52);
+    lv_obj_t *regel = tank_reihe(s_screen_setup);
+    s_btn_regel = lv_button_create(regel);
+    lv_obj_set_height(s_btn_regel, 52);
+    lv_obj_set_flex_grow(s_btn_regel, 2);
     lv_obj_set_style_radius(s_btn_regel, 12, 0);
     lv_obj_add_event_cb(s_btn_regel, regelfuehler_cb, LV_EVENT_CLICKED, NULL);
     s_lbl_regel = lv_label_create(s_btn_regel);
     lv_label_set_text(s_lbl_regel, "—");
     lv_obj_center(s_lbl_regel);
+    lv_obj_t *koppeln = tank_button(regel, "Fühler koppeln", kopplung_start_cb, 0);
+    lv_obj_set_height(koppeln, 52);
+    lv_obj_set_style_radius(koppeln, 12, 0);
 
     s_lbl_regel_hint = lv_label_create(s_screen_setup);
     lv_obj_set_style_text_color(s_lbl_regel_hint, COL_TEXT_DIM, 0);
@@ -1879,6 +1991,8 @@ static void tick_cb(lv_timer_t *timer) {
             lv_obj_remove_state(s_tank_set, LV_STATE_DISABLED);
         }
     }
+
+    kopplung_dialog_auffrischen();
 
     // Regelfuehler auf der Einstellungsseite nachfuehren
     if (s_lbl_regel) {

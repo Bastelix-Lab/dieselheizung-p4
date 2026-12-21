@@ -19,9 +19,14 @@
 // Temperaturen melden. Gescannt wird ausschliesslich nach angemeldeten
 // Adressen (Filterliste im Controller), damit fremde Geraete in der Naehe
 // keinen Verkehr auf der SDIO-Strecke zum C6 erzeugen.
+//
+// Der reine Bluetooth-Fuehler (nRF52840) kennt kein WLAN. Er wird per Bluetooth
+// gekoppelt und bekommt den Zustand der Heizung zurueck, siehe ble_link.h. Seine
+// Messwerte nehmen danach denselben Weg wie oben.
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "cJSON.h"
 
 #define BLE_FUEHLER_MAX   4
@@ -56,6 +61,10 @@ ble_anmeldung_t ble_empfang_anmelden(const char *id, const char *name,
 // Kam vom Fuehler mit dieser id in den letzten BLE_FRISCH_S Sekunden ein
 // gueltiges Paket an?
 bool ble_empfang_frisch(const char *id);
+
+// Akkuspannung dieses Fuehlers in mV, wenn er sie in der letzten halben Stunde
+// gemeldet hat. Am USB-Kabel meldet der Fuehler keine.
+bool ble_empfang_akku(const char *id, uint16_t *mV);
 
 // Diagnose fuer GET /api/ble. Schluessel tauchen darin nie auf.
 void ble_empfang_json(cJSON *o);

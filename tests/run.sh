@@ -51,6 +51,11 @@ cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined,address -g \
  -I"$repo/firmware/components/bthome/include" "$hier/test_bthome.c" \
  "$repo/firmware/components/bthome/bthome.c" -lmbedcrypto -o "$bau/bthome"
 "$bau/bthome"
+# Zustand und Kopplung zwischen P4 und nRF-Raumfuehler.
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined,address -g \
+ -I"$repo/firmware/components/fuehlerfunk/include" "$hier/test_fuehlerfunk.c" \
+ "$repo/firmware/components/fuehlerfunk/fuehlerfunk.c" -o "$bau/fuehlerfunk"
+"$bau/fuehlerfunk"
 # HCI-Bausteine des Raumfuehler-BLE-Melders.
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined,address -g \
  -I"$repo/raumfuehler/firmware/components/ble_melder/include" "$hier/test_ble_hci.c" \
@@ -71,6 +76,7 @@ python3 "$hier/test_soll_api.py"
 python3 "$hier/test_logbuch.py"
 python3 "$hier/test_language_catalog.py"
 python3 "$hier/test_lvgl_cache_safe.py"
+python3 "$hier/test_esp_hosted_sdio.py"
 python3 "$hier/test_boot_video.py"
 python3 "$hier/test_ota_probe.py"
 python3 "$hier/test_wifi_watchdog.py"
@@ -83,6 +89,7 @@ python3 "$hier/test_bus_anzeige.py"
 python3 "$hier/test_tank_capacity_ui.py"
 python3 "$hier/test_regel_anbindung.py"
 python3 "$hier/test_ble_regelung.py"
+python3 "$hier/test_ble_api.py"
 python3 "$hier/test_state_json.py"
 python3 "$hier/test_state_delivery.py"
 python3 "$hier/test_mqtt_verbrauch.py"
@@ -103,6 +110,7 @@ if command -v node >/dev/null 2>&1; then
     node "$hier/test_consumption_modal.mjs"
     node "$hier/test_c6_update_web.mjs"
     node "$hier/test_automatik_web.mjs"
+    node "$hier/test_ble_web.mjs"
 else
     echo "SKIP: Web-Diagnose-Test braucht Node.js >= 18."
 fi

@@ -84,6 +84,7 @@ Das Guition-Board verwendet andere Pins als ähnlich aussehende Waveshare-Boards
 firmware/         ESP-IDF-Firmware für das Bedienteil (ESP32-P4)
 c6-wlan/          Firmware-Update für den WLAN-Chip des Boards (ESP32-C6)
 raumfuehler/      optionaler Funk-Raumfühler (ESP32-C3)
+raumfuehler-nrf52840/  Funk-Raumfühler nur mit Bluetooth (nRF52840), noch nicht an Hardware geprüft
 tankwaage/        optionale Tankwaage (ESP8266, HX711)
 esphome/          Sniffer und Heizungs-Emulator zum Prüfen des Protokolls
 emulator/         einfaches Heizungsmodell für Emulator und Tests

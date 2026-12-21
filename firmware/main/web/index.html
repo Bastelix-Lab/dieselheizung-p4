@@ -198,6 +198,11 @@ body.dialog-open{overflow:hidden}
    trennt zwei Fühler voneinander — ohne ihn liefen die Zeilen ineinander. */
 .fgruppe{display:flex; flex-direction:column; gap:8px; padding:10px 0}
 .fgruppe + .fgruppe{border-top:1px solid var(--hairline)}
+/* Kopplungscode: muss aus einem Meter neben dem Fühler lesbar sein. */
+.kopplung{display:flex; flex-direction:column; gap:10px; padding:12px;
+  border:1px solid var(--hairline); border-radius:var(--radius-sm)}
+.kopplung .warn{color:var(--st-warm)}
+.kcode{font-size:2.6rem; font-weight:800; letter-spacing:.06em; line-height:1.1; text-align:center}
 /* Fortschritt beim Firmware-Upload. Ohne ihn sähe ein Update über eine
    schwache Funkstrecke aus wie ein hängengebliebenes Gerät. */
 .otabalken{height:6px; border-radius:3px; overflow:hidden;
@@ -495,6 +500,18 @@ body.stale .app{opacity:.82}
             <input class="feld" id="notHz" type="number" step="0.1"></div>
           <button class="wide" onclick="notbetriebSpeichern()">Ersatzfrequenz speichern</button>
           <p class="hint" id="notHint">Bei Fühlerausfall: feste Ersatzfrequenz, keine Temperaturregelung.</p>
+        </section>
+        <section data-tab="heizung">
+          <h3>Bluetooth-Fühler</h3>
+          <div id="bleListe"></div>
+          <div class="kopplung" id="bleKopplung" hidden>
+            <span id="bleText" role="status" aria-live="polite"></span>
+            <span class="kcode tnum" id="bleCode" hidden></span>
+            <button class="wide" id="bleJa" onclick="bleAntworten('ja')" hidden>Code stimmt</button>
+            <button class="wide danger" id="bleNein" onclick="bleAntworten('nein')" hidden>Code stimmt nicht</button>
+          </div>
+          <button class="wide" id="bleKnopf" onclick="bleKnopf()">Fühler koppeln</button>
+          <p class="hint" id="bleHint">Unten am Fühler muss „Heizung: Fühler koppeln“ stehen, und er muss in der Nähe des Displays liegen.</p>
         </section>
         <section data-tab="heizung">
           <h3>Fühler benennen und einmessen</h3>
@@ -808,6 +825,33 @@ body.stale .app{opacity:.82}
 "use strict";
 // Sprachtexte werden im Browser verarbeitet; im ESP bleiben sie Flashdaten.
 const I18N_EN = {
+  "Bluetooth-Fühler": "Bluetooth sensors",
+  "Code stimmt": "Code matches",
+  "Code stimmt nicht": "Code does not match",
+  "Fühler koppeln": "Pair sensor",
+  "Unten am Fühler muss „Heizung: Fühler koppeln“ stehen, und er muss in der Nähe des Displays liegen.": "The sensor’s bottom line must read “Heizung: Fühler koppeln”, and it must be close to the display.",
+  "Suche Fühler …": "Searching for sensor ...",
+  "Verbinde mit dem Fühler …": "Connecting to the sensor ...",
+  "Zeigt der Fühler denselben Code?": "Does the sensor show the same code?",
+  "Kopplung wird abgeschlossen …": "Finishing pairing ...",
+  "Gekoppelt: ": "Paired: ",
+  "Kopplung abbrechen": "Cancel pairing",
+  "Fertig": "Done",
+  "Diesen Fühler entfernen?": "Remove this sensor?",
+  "Entfernen": "Remove",
+  "Wird entfernt …": "Removing ...",
+  "seit dem Start nicht gehört": "not heard since startup",
+  "zuletzt vor ": "last seen ",
+  "Akku schwach, bitte laden": "Battery low, please charge",
+  "Verbindung zum Fühler abgebrochen": "Connection to the sensor was lost",
+  "Bluetooth ist nicht bereit": "Bluetooth is not ready",
+  "Alle Plätze belegt, erst einen Fühler entfernen": "All slots in use, remove a sensor first",
+  "Code abgelehnt, nicht gekoppelt": "Code rejected, not paired",
+  "Fühler passt nicht zu dieser Firmware": "Sensor does not match this firmware",
+  "Kopplung gescheitert, bitte neu starten": "Pairing failed, please start again",
+  "Kopplung nicht gespeichert": "Pairing was not saved",
+  "Kein Fühler mit offener Kopplung gefunden": "No sensor open for pairing found",
+  "Zeit abgelaufen, bitte neu starten": "Timed out, please start again",
   "Nur im Stillstand möglich. Stoppt selbst nach 30 s.": "Only when stopped. Stops automatically after 30 s.",
   "Pumpe fördert …": "Pumping fuel ...",
   "Geht nicht: keine Antwort der Heizung.": "Unavailable: heater is not responding.",
@@ -2043,6 +2087,7 @@ function setupTabZeigen(t){
   // Der Mitschnitt fragt sekuendlich nach — das laeuft nur, solange man ihn
   // auch ansieht. Sonst holte die Seite dauernd Zeilen ab, die niemand liest.
   if(t==="mitschnitt") logStarten(); else logStoppen();
+  if(t==="heizung") bleStarten(); else bleStoppen();
   if(t==="verbrauch") tankWaagenLaden();
 }
 
@@ -2236,6 +2281,81 @@ function korrZeichnen(){
   if(!ziel.children.length)
     uiSet(ziel,"innerHTML",()=>(tr('<span class="hint">Noch kein Fühler hat sich gemeldet — ')
       + tr('einzumessen gibt es also noch nichts.</span>')));
+}
+
+/* Bluetooth-Fühler koppeln und entfernen. Fühler und Heizung zeigen denselben
+   Code; bestätigt wird hier oder am Display. Abgefragt wird nur bei offenem
+   Reiter, während einer Kopplung jede Sekunde: Der Code gilt nur kurz, und eine
+   am Display begonnene Kopplung soll hier auch erscheinen. */
+const BLE_LAEUFT = ["sucht","verbindet","code","prueft"];
+const BLE_TEXT = {sucht:"Suche Fühler …", verbindet:"Verbinde mit dem Fühler …",
+  code:"Zeigt der Fühler denselben Code?", prueft:"Kopplung wird abgeschlossen …"};
+let ble=null, bleTimer=null, bleLauf=0, bleBefehl=false;
+function bleStoppen(){ bleLauf++; clearTimeout(bleTimer); bleTimer=null; }
+function bleStarten(){ bleStoppen(); bleLaden(); }
+async function bleLaden(befehl){
+  if(bleBefehl) return;                        // die Antwort darauf zeichnet gleich selbst
+  const lauf = befehl ? ++bleLauf : bleLauf;   // überholte Abfragen verwerfen
+  const vorher = ble?.kopplung?.phase;
+  clearTimeout(bleTimer);
+  bleBefehl = !!befehl;
+  let neu=null;
+  try{
+    const r=await fetch("/api/ble", befehl ? {method:"POST",cache:"no-store",
+      headers:{"Content-Type":"text/plain"},body:befehl} : {cache:"no-store"});
+    if(!r.ok && r.status!==409) throw new Error("HTTP "+r.status);
+    neu=await r.json();
+  }catch(e){}
+  if(befehl) bleBefehl=false;
+  if(lauf!==bleLauf) return;
+  ble=neu;
+  bleZeichnen();
+  const phase=ble?.kopplung?.phase;
+  bleTimer=setTimeout(bleLaden, BLE_LAEUFT.includes(phase) ? 1000 : 5000);
+  // Der neue Fühler steht ab jetzt auch in der Auswahl und in der Namensliste.
+  if(phase==="fertig" && vorher && vorher!=="fertig") setupLaden();
+}
+function bleKnopf(){
+  const phase=ble?.kopplung?.phase||"aus";
+  bleLaden(phase==="aus" || phase==="fehler" ? "start" : "ende");
+}
+function bleAntworten(wort){
+  const code=ble?.kopplung?.code;
+  if(code) bleLaden(wort+" "+code);
+}
+function bleEntfernen(f){
+  if(confirm(tr("Diesen Fühler entfernen?")+"\n"+f.name+" · "+f.id)) bleLaden("entfernen "+f.id);
+}
+function bleZeichnen(){
+  const k=ble?.kopplung||{phase:"aus"}, code=k.phase==="code" && k.code;
+  $("bleKopplung").hidden = k.phase==="aus";
+  uiSet($("bleText"),"textContent",()=>k.phase==="fertig" ? tr("Gekoppelt: ")+k.name
+    : k.phase==="fehler" ? tr(k.text||"") : tr(BLE_TEXT[k.phase]||""));
+  $("bleText").classList.toggle("warn", k.phase==="fehler");
+  ["bleCode","bleJa","bleNein"].forEach(id=>{ $(id).hidden=!code; });
+  uiSet($("bleCode"),"textContent",()=>code ? code.slice(0,3)+" "+code.slice(3) : "");
+  $("bleKnopf").disabled=!ble;
+  uiSet($("bleKnopf"),"textContent",()=>tr(BLE_LAEUFT.includes(k.phase) ? "Kopplung abbrechen"
+    : k.phase==="fertig" ? "Fertig" : "Fühler koppeln"));
+  const liste=$("bleListe");
+  uiSet(liste,"innerHTML",()=>"");
+  (ble?.fuehler||[]).forEach(f=>{
+    const g=document.createElement("div"); g.className="fgruppe";
+    const r=document.createElement("div"); r.className="srow";
+    const n=document.createElement("strong"); uiSet(n,"textContent",()=>f.name);
+    const b=document.createElement("button"); b.className="chip"; b.disabled=f.wird_entfernt;
+    uiSet(b,"textContent",()=>tr(f.wird_entfernt ? "Wird entfernt …" : "Entfernen"));
+    b.onclick=()=>bleEntfernen(f);
+    r.append(n,b);
+    const h=document.createElement("p"); h.className="hint"+(f.akku_schwach || !f.frisch ? " warn" : "");
+    uiSet(h,"textContent",()=>[
+      !Number.isFinite(f.letzte_s) ? tr("seit dem Start nicht gehört")
+        : f.letzte_s<120 ? tr("zuletzt vor ")+f.letzte_s+" s" : tr("zuletzt vor ")+Math.floor(f.letzte_s/60)+" min",
+      Number.isFinite(f.rssi) ? f.rssi+" dBm" : "",
+      Number.isFinite(f.spannung_v) ? nf(f.spannung_v,2)+" V" : "",
+      f.akku_schwach ? tr("Akku schwach, bitte laden") : ""].filter(Boolean).join(" · "));
+    g.append(r,h); liste.appendChild(g);
+  });
 }
 
 // Baut eine Reihe Auswahl-Chips: Beschriftungen, welcher aktiv ist, was beim
@@ -2494,7 +2614,7 @@ function verbrauchSchliessen(){
 }
 function setupOeffnen(){ hilfeSchliessen(false); verbrauchSchliessen(); $("modal").classList.add("show"); setupTabZeigen(setupTab);
                          setupLaden(); wlanLaden(); mqttLaden(); }
-function setupSchliessen(){ $("modal").classList.remove("show"); logStoppen(); }
+function setupSchliessen(){ $("modal").classList.remove("show"); logStoppen(); bleStoppen(); }
 document.addEventListener("keydown",e=>{
   if($("hilfeModal").classList.contains("show")){
     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();hilfeSchliessen();return;}

@@ -76,6 +76,11 @@ settings_t settings_get(void){return (settings_t){.heiz_modus=0,.pumpe_ml1000_dm
 verbrauch_t heater_state_verbrauch(void){return (verbrauch_t){.bekannt=true,.huebe=5760,.letzte_dHz=16,.letzter_us=1000000};}
 const char *settings_heiz_modus_name(heiz_modus_t m){(void)m;return "Thermostat";}
 bool raumtemp_feuchte(uint8_t *n){(void)n;return false;}
+#define FF_AKKU_WARN_MV 3000
+static bool s_akku_bekannt, s_disc_neu, akku_da;
+static uint16_t akku_wert=3340;
+void raumtemp_regelfuehler(char *id,size_t len){snprintf(id,len,"%s","f2b64d6ec170");}
+bool ble_empfang_akku(const char *id,uint16_t *mV){assert(!strcmp(id,"f2b64d6ec170"));if(!akku_da)return false;*mV=akku_wert;return true;}
 controller_bus_t controller_bus_state(void){return bus_available?CTRL_BUS_OK:CTRL_BUS_STILL;}
 '''+a+b+r'''
 int main(void){
@@ -90,6 +95,16 @@ int main(void){
  assert(cJSON_GetObjectItem(gesendet,"intern_feuchte")->valueint==63);
  assert(cJSON_IsFalse(cJSON_GetObjectItem(gesendet,"tank_start_ok")));
  assert(cJSON_IsFalse(cJSON_GetObjectItem(gesendet,"start_ok")));
+ // Ohne Akkuspannung des Regelfuehlers (am USB, WLAN-Fuehler) keine Akku-Werte.
+ assert(!cJSON_GetObjectItem(gesendet,"raum_akku_v")&&!cJSON_GetObjectItem(gesendet,"raum_akku_schwach"));
+ assert(!s_akku_bekannt&&!s_disc_neu);
+ akku_da=true;state_publizieren();
+ assert(fabs(cJSON_GetObjectItem(gesendet,"raum_akku_v")->valuedouble-3.34)<1e-9);
+ assert(cJSON_IsFalse(cJSON_GetObjectItem(gesendet,"raum_akku_schwach")));
+ assert(s_akku_bekannt&&s_disc_neu);
+ akku_wert=2999;state_publizieren();assert(cJSON_IsTrue(cJSON_GetObjectItem(gesendet,"raum_akku_schwach")));
+ akku_wert=3000;state_publizieren();assert(cJSON_IsFalse(cJSON_GetObjectItem(gesendet,"raum_akku_schwach")));
+ akku_da=false;
  capacity=5000;fuel_liter=5;state_publizieren();
  assert(cJSON_GetObjectItem(gesendet,"tank_prozent")->valuedouble==100);
  fuel_liter=.25;state_publizieren();assert(cJSON_GetObjectItem(gesendet,"tank_prozent")->valuedouble==5);
@@ -144,15 +159,15 @@ static esp_app_desc_t app={"2026.11.02-test9-dev"};
 static const esp_app_desc_t*esp_app_get_description(void){return &app;}
 static char s_id[]="dieselheizung-123abc",s_base[]="dieselheizung/123abc";
 static void*s_client;
-static bool s_feuchte_bekannt=true;
+static bool s_feuchte_bekannt=true, s_akku_bekannt=true;
 static unsigned published,round_no;
 static bool fail_payload_alloc;
 static void*discovery_malloc(size_t n){return fail_payload_alloc?NULL:malloc(n);}
 static void*oom_malloc(size_t n){(void)n;return NULL;}
-static char topics[20][96],ids[20][80];
-static const char*objects[]={"climate","modus","soll_hz","bus","zustand","hx","pumpe","luefter","spannung","fehler","fehlertext","diesel_aktuell","diesel_seit_start","tank_liter","tank_prozent","intern_temp","intern_feuchte","raum_temp","raum_quelle","raum_feuchte"};
+static char topics[22][96],ids[22][80];
+static const char*objects[]={"climate","modus","soll_hz","bus","zustand","hx","pumpe","luefter","spannung","fehler","fehlertext","diesel_aktuell","diesel_seit_start","tank_liter","tank_prozent","intern_temp","intern_feuchte","raum_temp","raum_quelle","raum_feuchte","raum_akku","raum_akku_schwach"};
 static int esp_mqtt_client_publish(void*client,const char*topic,const char*json,int len,int qos,int retain){
- (void)client;assert(len==0&&qos==1&&retain==1);assert(published<20);
+ (void)client;assert(len==0&&qos==1&&retain==1);assert(published<22);
  cJSON*o=cJSON_Parse(json);assert(o);
  cJSON*origin=cJSON_GetObjectItem(o,"origin");assert(cJSON_IsObject(origin));
  assert(!strcmp(cJSON_GetObjectItem(origin,"name")->valuestring,"Bastelix-Lab"));
@@ -168,7 +183,7 @@ static int esp_mqtt_client_publish(void*client,const char*topic,const char*json,
  if(room)assert(!strcmp(cJSON_GetObjectItem(dev,"via_device")->valuestring,"dieselheizung-123abc"));
  cJSON*uniq=cJSON_GetObjectItem(o,"unique_id");if(!uniq)uniq=cJSON_GetObjectItem(o,"uniq_id");assert(cJSON_IsString(uniq));
  char expected[96];snprintf(expected,sizeof(expected),"dieselheizung-123abc_%s",objects[published]);assert(!strcmp(uniq->valuestring,expected));
- const char*type=published==0?"climate":published==1?"select":published==2?"number":published==3?"binary_sensor":"sensor";
+ const char*type=published==0?"climate":published==1?"select":published==2?"number":published==3||published==21?"binary_sensor":"sensor";
  snprintf(expected,sizeof(expected),"homeassistant/%s/dieselheizung-123abc_%s/config",type,objects[published]);assert(!strcmp(topic,expected));
  if(!round_no){snprintf(topics[published],sizeof(topics[0]),"%s",topic);snprintf(ids[published],sizeof(ids[0]),"%s",uniq->valuestring);}
  else{assert(!strcmp(topics[published],topic));assert(!strcmp(ids[published],uniq->valuestring));}
@@ -179,16 +194,18 @@ settings_t settings_get(void){return (settings_t){.pump_min_dHz=13,.pump_max_dHz
 '''+all_discovery+r'''
 #undef malloc
 int main(void){
- discovery_publizieren();assert(published==20);
+ discovery_publizieren();assert(published==22);
  // Wiederverbindung publiziert dieselben IDs/Topics erneut als retained;
  // damit werden vorhandene Geraetemetadaten aktualisiert, keine Dubletten.
- round_no=1;published=0;discovery_publizieren();assert(published==20);
- round_no=2;published=0;s_feuchte_bekannt=false;discovery_publizieren();assert(published==19);
+ round_no=1;published=0;discovery_publizieren();assert(published==22);
+ // Ohne je gemeldete Akkuspannung keine Akku-Entitaeten, ohne Feuchte auch keine Feuchte.
+ round_no=2;published=0;s_akku_bekannt=false;discovery_publizieren();assert(published==20);
+ published=0;s_feuchte_bekannt=false;discovery_publizieren();assert(published==19);
  // Speicherfehler duerfen weder halbe Herkunftsdaten senden noch lecken.
  published=0;fail_payload_alloc=true;discovery_publizieren();assert(published==0);fail_payload_alloc=false;
  cJSON_Hooks hooks={oom_malloc,free};cJSON_InitHooks(&hooks);
  disc_senden("sensor","zustand","{\"name\":\"Test\"}");assert(published==0);cJSON_InitHooks(NULL);
- puts("OK: Alle 20 P4-HA-Discoveries: Hersteller/Origin exakt Bastelix-Lab, SHT und Raumfuehler, stabile Device/Entity/Topic-IDs, retained Reconnect und OOM");
+ puts("OK: Alle 22 P4-HA-Discoveries: Hersteller/Origin exakt Bastelix-Lab, SHT und Raumfuehler mit Akku, stabile Device/Entity/Topic-IDs, retained Reconnect und OOM");
 }
 '''
 with tempfile.TemporaryDirectory() as d:

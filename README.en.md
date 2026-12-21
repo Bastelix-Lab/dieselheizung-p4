@@ -84,6 +84,7 @@ The Guition board uses different pins from similar-looking Waveshare boards. The
 firmware/         ESP-IDF firmware for the controller (ESP32-P4)
 c6-wlan/          firmware update for the board's Wi-Fi chip (ESP32-C6)
 raumfuehler/      optional wireless room sensor (ESP32-C3)
+raumfuehler-nrf52840/  Bluetooth-only room sensor (nRF52840), not yet verified on hardware
 tankwaage/        optional tank scale (ESP8266, HX711)
 esphome/          sniffer and heater emulator for checking the protocol
 emulator/         simple heater model for the emulator and the tests

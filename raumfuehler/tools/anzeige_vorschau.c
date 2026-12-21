@@ -103,6 +103,21 @@ int main(int argc, char **argv) {
                             .verbunden = true, .regelt_uns = true, .per_ble = true,
                             .zustand_gueltig = true, .soll = 22.0f,
                             .heizung_an = true, .lauftext = "Betrieb" } },
+
+        // Der nRF-Fuehler ohne WLAN: Akkuwarnung, und die Heizung schweigt.
+        { "09-akku-schwach", { .grad = 21.6f, .feuchte = 46.0f,
+                               .name = "Gartenhaus", .id = "f2b64d6ec170",
+                               .verbunden = true, .regelt_uns = true, .per_ble = true,
+                               .nur_ble = true, .akku_schwach = true, .akku_zeigen = true,
+                               .zustand_gueltig = true, .soll = 22.0f,
+                               .heizung_an = true, .lauftext = "Betrieb" } },
+        { "10-nur-ble-ohne-heizung", { .grad = 21.6f, .feuchte = 46.0f,
+                                       .name = "Gartenhaus", .id = "f2b64d6ec170",
+                                       .nur_ble = true, .akku_zeigen = true, .akku_balken = 1 } },
+        // Ungekoppelt: Messwerte wie immer, unten der Hinweis zum Koppeln.
+        { "11-ungekoppelt", { .grad = 24.3f, .feuchte = 42.0f,
+                              .name = "Raumfühler c170", .id = "f2b64d6ec170",
+                              .nur_ble = true, .ungekoppelt = true, .akku_zeigen = true, .akku_balken = 3 } },
     };
 
     static zeichenflaeche_t zf;
@@ -114,5 +129,10 @@ int main(int argc, char **argv) {
         als_pbm(&zf, pfad);
         printf("%s\n", pfad);
     }
+
+    // Kopplung des nRF-Fuehlers; 888 888 ist der breiteste Code.
+    anzeige_hinweis(&zf, "Raumfühler c170", "888 888", "Code vergleichen", "An der Heizung bestätigen");
+    snprintf(pfad, sizeof(pfad), "%s/12-kopplungscode.pbm", ordner);
+    als_pbm(&zf, pfad);
     return 0;
 }

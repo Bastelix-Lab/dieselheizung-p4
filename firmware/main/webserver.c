@@ -25,6 +25,7 @@
 #include "wifi.h"
 #include "raumtemp.h"
 #include "ble_empfang.h"
+#include "ble_link.h"
 #include "zeit.h"
 #include "zeitplan.h"
 #include "mqtt.h"
@@ -954,6 +955,48 @@ static esp_err_t api_ble_get(httpd_req_t *req) {
     return json_senden(req, o);
 }
 
+// Bluetooth-Fuehler koppeln und entfernen. Rumpf als text/plain, ein Befehl:
+//   start            Suche beginnen
+//   ja 123456        angezeigter Code stimmt mit dem des Fuehlers ueberein
+//   nein 123456      er stimmt nicht
+//   ende             abbrechen oder Ergebnis wegraeumen
+//   entfernen <id>   Fuehler abmelden und loeschen
+// Der Code gehoert in die Antwort: Eine veraltete Seite kann so keinen neuen
+// bestaetigen. Antwort ist der Stand wie bei GET.
+static esp_err_t api_ble_post(httpd_req_t *req) {
+    char rumpf[40] = {0};
+    bool ok = req->content_len > 0 && req->content_len < sizeof(rumpf);
+    for (size_t n = 0; ok && n < req->content_len;) {
+        const int k = httpd_req_recv(req, rumpf + n, req->content_len - n);
+        if (k <= 0) ok = false;
+        else n += (size_t)k;
+    }
+    char *wert = strchr(rumpf, ' ');
+    if (wert) *wert++ = '\0';
+
+    bool gilt = true;                  // Befehl passt zum derzeitigen Stand
+    if (ok && !wert && strcmp(rumpf, "start") == 0) {
+        kopplung_starten();
+    } else if (ok && !wert && strcmp(rumpf, "ende") == 0) {
+        kopplung_beenden();
+    } else if (ok && wert && strlen(wert) == 6 && strspn(wert, "0123456789") == 6 &&
+               (strcmp(rumpf, "ja") == 0 || strcmp(rumpf, "nein") == 0)) {
+        gilt = kopplung_antworten((uint32_t)strtoul(wert, NULL, 10), rumpf[0] == 'j');
+    } else if (ok && wert && strcmp(rumpf, "entfernen") == 0) {
+        gilt = ble_fuehler_entfernen(wert);
+    } else {
+        ok = false;
+    }
+    if (!ok) httpd_resp_set_status(req, "400 Bad Request");
+    else if (!gilt) httpd_resp_set_status(req, "409 Conflict");
+    cJSON *o = cJSON_CreateObject();
+    if (o) {
+        cJSON_AddBoolToObject(o, "ok", ok && gilt);
+        ble_empfang_json(o);
+    }
+    return json_senden(req, o);
+}
+
 // --- WLAN-Einrichtung ------------------------------------------------------
 // Die Zugangsdaten liegen im NVS, nicht in der Firmware. Ein Nachbauer
 // verbindet sich also einmal mit dem Hotspot und traegt sein Netz ein,
@@ -1564,7 +1607,7 @@ void webserver_start(void) {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.lru_purge_enable = true;
     // Platz fuer WLAN, getrenntes C6-Update und BLE-Diagnose (Vorgabe sind 8).
-    // 28 bei derzeit 24 belegten — die Grenze schweigend zu reissen hiesse,
+    // 28 bei derzeit 25 belegten — die Grenze schweigend zu reissen hiesse,
     // dass ein Endpunkt einfach fehlt und niemand weiss, warum.
     config.max_uri_handlers = 28;
     // WebSocket-Clients halten ihren Socket dauerhaft offen. Mit der Vorgabe
@@ -1613,6 +1656,7 @@ void webserver_start(void) {
     static const httpd_uri_t u_c6    = { .uri = "/api/c6",        .method = HTTP_GET, .handler = c6_update_status_get };
     static const httpd_uri_t u_c6ota = { .uri = "/api/c6/ota",    .method = HTTP_POST, .handler = c6_update_post };
     static const httpd_uri_t u_ble   = { .uri = "/api/ble",       .method = HTTP_GET,  .handler = api_ble_get };
+    static const httpd_uri_t u_blep  = { .uri = "/api/ble",       .method = HTTP_POST, .handler = api_ble_post };
     static const httpd_uri_t u_ws    = { .uri = "/ws",            .method = HTTP_GET,  .handler = ws_handler,
                                          .is_websocket = true };
     httpd_register_uri_handler(server, &u_root);
@@ -1638,6 +1682,7 @@ void webserver_start(void) {
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u_c6));
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u_c6ota));
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u_ble));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u_blep));
     httpd_register_uri_handler(server, &u_ws);
     httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, nicht_gefunden);
 

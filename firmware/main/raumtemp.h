@@ -21,6 +21,7 @@
 // tiefer, statt mit einer eingefrorenen Zahl weiterzuregeln.
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 

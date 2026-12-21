@@ -1,0 +1,32 @@
+config RAUM_VCC_ABSCHALTEN
+	bool "HAT und SHT40 zwischen den Messungen stromlos schalten"
+	default y
+	help
+	  P0.13 auf Low schaltet beim nice!nano v2 und den SuperMini-Boards den
+	  3,3-V-Regler der VCC-Leiste ab. Boards vor April 2024 haben dort einen
+	  5,6-kOhm-Widerstand und ziehen abgeschaltet rund 0,7 mA. Auf solchen
+	  Boards diese Option ausschalten oder den Widerstand entfernen.
+
+config RAUM_DIAGNOSE
+	bool "Messwerte und Anzeigefehler ueber die USB-Konsole melden"
+	select REBOOT
+	select UART_LINE_CTRL
+	help
+	  Nur fuer den Tischtest, zusammen mit CONFIG_BOARD_SERIAL_BACKEND_CDC_ACM=y.
+	  USB bleibt dann eingeschaltet und kostet Strom. Den Port mit 1200 Baud
+	  oeffnen schickt das Board in den UF2-Bootloader.
+
+config RAUM_SPI_SOFT
+	bool "Diagnose: Panel ohne SPI-Baustein ansteuern, CLK und DIN von Hand"
+	depends on RAUM_DIAGNOSE
+
+config RAUM_LEITUNGSTEST
+	int "Diagnose: Displayleitungen fest auf Muster 1 oder 2 legen, 0 = aus"
+	depends on RAUM_DIAGNOSE
+	default 0
+	help
+	  Muster 1: CLK, CS, RST auf 3,3 V, DIN und DC auf 0 V. Muster 2 umgekehrt.
+	  Muster 3: alle auf 3,3 V.
+	  VCC bleibt an. Der Fuehler tut sonst nichts.
+
+source "Kconfig.zephyr"

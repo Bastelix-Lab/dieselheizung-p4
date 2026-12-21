@@ -33,7 +33,7 @@ Die übrige Einrichtung des Geräts steht in [NACHBAU.md](NACHBAU.md), die Bedie
 | Tankinhalt geschätzt, Tankfüllstand geschätzt | sensor | Vorrat in L und in % |
 | Interner SHT Temperatur, Interner SHT Luftfeuchte | sensor | Sensor im Gerät, siehe unten |
 
-Der Raumfühler erscheint als eigenes, mit der Heizung verknüpftes Gerät **Raumfühler Dieselheizung** mit **Temperatur** und **Quelle**. **Luftfeuchte** kommt hinzu, sobald ein Fühler erstmals eine Feuchte gemeldet hat.
+Der Raumfühler erscheint als eigenes, mit der Heizung verknüpftes Gerät **Raumfühler Dieselheizung** mit **Temperatur** und **Quelle**. **Luftfeuchte** kommt hinzu, sobald ein Fühler erstmals eine Feuchte gemeldet hat. **Akku** (Spannung in V) und **Akku schwach** (unter 3,0 V) kommen hinzu, sobald der regelnde Bluetooth-Fühler am Akku seine Spannung gemeldet hat. Damit lässt sich in Home Assistant eine eigene Warnung bauen. Am USB-Kabel oder bei einem WLAN-Fühler gibt es diese Werte nicht.
 
 Die Klima-Entität ist nur verfügbar, wenn das P4 online ist **und** die Heizung auf dem Bus antwortet. Die Raum- und SHT-Sensoren haben ihre eigene Verfügbarkeit und bleiben auch bei stillem Bus nutzbar.
 
@@ -69,7 +69,7 @@ Die Basis lautet `dieselheizung/<Kennung>`. Die Kennung besteht aus sechs Hexzif
 
 Sende eigene Befehle immer mit `retain: false`, damit kein alter Startbefehl beim Wiederverbinden erneut zugestellt wird.
 
-Das Zustands-JSON enthält `mode`, `action`, `modus`, `run_text`, `ist`, `soll`, `temp_ok`, `temp_quelle`, `feuchte` (sobald gemeldet), `soll_hz`, `regel_hz`, `pump_hz`, `fest_hz`, `sanft`, `notbetrieb`, `hx_temp`, `fan_rpm`, `voltage`, `error`, `fehler_text`, `verbrauch_l_h`, `verbrauch_liter`, `verbrauch_teilweise`, `pumpenmenge_ml_1000`, `tank_liter`, `tank_prozent`, `tank_kapazitaet_l`, `tank_start_ok`, `start_ok`, `bus_ok`, `intern_temp`, `intern_feuchte` und `rssi`.
+Das Zustands-JSON enthält `mode`, `action`, `modus`, `run_text`, `ist`, `soll`, `temp_ok`, `temp_quelle`, `feuchte` (sobald gemeldet), `raum_akku_v` und `raum_akku_schwach` (Akku des regelnden Bluetooth-Fühlers, sobald gemeldet), `soll_hz`, `regel_hz`, `pump_hz`, `fest_hz`, `sanft`, `notbetrieb`, `hx_temp`, `fan_rpm`, `voltage`, `error`, `fehler_text`, `verbrauch_l_h`, `verbrauch_liter`, `verbrauch_teilweise`, `pumpenmenge_ml_1000`, `tank_liter`, `tank_prozent`, `tank_kapazitaet_l`, `tank_start_ok`, `start_ok`, `bus_ok`, `intern_temp`, `intern_feuchte` und `rssi`.
 
 Antwortet die Heizung nicht auf dem Bus (`bus_ok: false`), sind `mode`, `action`, `pump_hz`, `hx_temp`, `fan_rpm`, `voltage`, `error` und `fehler_text` `null`, und `run_text` lautet „Status unbekannt“. Bei unbekanntem Tankvorrat sind `tank_liter` und `tank_prozent` `null`.
 
@@ -121,7 +121,7 @@ MQTT is optional. Without a broker, the display, web UI, directly connected sens
 
 **Setup.** In the web UI open Settings → Connection → MQTT / Home Assistant, enter your broker address (for example `mqtt://192.168.1.20:1883`) and optional credentials, then save. Clearing the broker field disables MQTT. With the MQTT integration enabled, Home Assistant discovers the device **Dieselheizung** (manufacturer **Bastelix-Lab**) automatically.
 
-**Entities.** A climate entity (modes `heat` and `off`, target 8 to 35 °C in whole degrees), a select for the operating mode (`Thermostat` or `Fest-Hz`), a number for the fixed pump frequency, a bus connectivity sensor, and sensors for state, heat exchanger temperature, pump frequency, fan speed, voltage, fault code and text, estimated fuel rate, estimated fuel since heater start, estimated tank volume and level, and the internal SHT temperature and humidity. The room sensor appears as a separate linked device. The climate entity is only available while the P4 is online and the heater answers on the bus.
+**Entities.** A climate entity (modes `heat` and `off`, target 8 to 35 °C in whole degrees), a select for the operating mode (`Thermostat` or `Fest-Hz`), a number for the fixed pump frequency, a bus connectivity sensor, and sensors for state, heat exchanger temperature, pump frequency, fan speed, voltage, fault code and text, estimated fuel rate, estimated fuel since heater start, estimated tank volume and level, and the internal SHT temperature and humidity. The room sensor appears as a separate linked device. Once the controlling Bluetooth sensor reports its battery, that device also gets **Akku** (voltage) and **Akku schwach** (below 3.0 V); the state JSON then carries `raum_akku_v` and `raum_akku_schwach`. The climate entity is only available while the P4 is online and the heater answers on the bus.
 
 **Control.** Use `climate.set_hvac_mode` with `heat` or `off` and `climate.set_temperature`. Start commands pass the same interlocks as local operation: current bus state, permitted run state and known fuel stock above the 5 % start lock. Rejected commands are not reported separately. While local automatic heating is active, start, target and Hz commands are rejected; stop always works and switches local automation off, so disable competing temperature automations. Never cut the heater power supply to stop it. A Home Assistant or MQTT outage alone neither starts nor stops the heater.
 

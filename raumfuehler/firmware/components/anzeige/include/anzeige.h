@@ -13,7 +13,7 @@
 // --- Was auf dem Bild steht ------------------------------------------
 //
 //   +--------------------------------------------------+
-//   | Wohnzimmer                                  a1b0 |  Name, Kennung
+//   | Wohnzimmer                            [###] a1b0 |  Name, Akku, Kennung
 //   +--------------------------------------------------+
 //   |                                                  |
 //   |  22,4 °C                                  48 %rF |  eigene Messung
@@ -45,6 +45,11 @@ typedef struct {
     bool verbunden;
     bool regelt_uns;        // regelt die Heizung nach diesem Fuehler?
     bool per_ble;           // Heizung empfaengt unsere BLE-Pakete
+    bool nur_ble;           // Fuehler ohne WLAN (nRF52840): kein Hotspot im Text
+    bool akku_schwach;      // nur Fuehler, die ihre Akkuspannung messen
+    bool ungekoppelt;       // nRF52840: noch an keine Heizung gekoppelt
+    bool akku_zeigen;       // Akkusymbol im Kopf (nur am Akku, nicht am USB)
+    unsigned akku_balken;   // 0..3 gefuellte Balken
 
     // --- was die Heizung sagt (aus /api/state) ---
     bool        zustand_gueltig;
@@ -58,3 +63,9 @@ typedef struct {
 // Baut das vollstaendige Bild. Die Flaeche wird dabei geloescht — es
 // bleibt nichts vom vorigen Bild stehen.
 void anzeige_bauen(zeichenflaeche_t *zf, const anzeige_daten_t *daten);
+
+// Hinweisbild ohne Messwert, fuer Kopplung und Dienstfunktionen. gross darf
+// NULL sein; sonst sind es Ziffern (die grosse Schrift kennt nur diese), etwa
+// der Kopplungscode "123 456".
+void anzeige_hinweis(zeichenflaeche_t *zf, const char *kopf, const char *gross,
+                     const char *zeile, const char *fuss);

@@ -1,0 +1,52 @@
+/* SHT40 und Waveshare 2.13" V4, Anschlussplan siehe ../../README.md. */
+#include <zephyr/dt-bindings/adc/nrf-saadc-v3.h>
+#include <zephyr/dt-bindings/gpio/nordic-nrf-gpio.h>
+
+&uart0 { status = "disabled"; };
+&i2c1 { status = "disabled"; };
+&pwm0 { status = "disabled"; };
+&i2c0_default {
+	group1 {
+		psels = <NRF_PSEL(TWIM_SDA, 0, 17)>, <NRF_PSEL(TWIM_SCL, 0, 20)>;
+		bias-pull-up;
+	};
+};
+&i2c0_sleep { group1 { psels = <NRF_PSEL(TWIM_SDA, 0, 17)>, <NRF_PSEL(TWIM_SCL, 0, 20)>; }; };
+/* CS und DIN liegen auf P0.06 und P0.08. An P0.24 und P1.00 kam am ersten
+ * Board nichts an den Pads an, obwohl der Chip sie schaltete. */
+&spi2_default { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 22)>, <NRF_PSEL(SPIM_MOSI, 0, 8)>; }; };
+&spi2_sleep { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 22)>, <NRF_PSEL(SPIM_MOSI, 0, 8)>; }; };
+
+&i2c0 { clock-frequency = <I2C_BITRATE_STANDARD>; };
+
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	/* VDDH/5 gegen 0,6 V bei Verstaerkung 1/2: Vollausschlag 6,0 V. */
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_2";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 10)>;
+		zephyr,input-positive = <NRF_SAADC_VDDHDIV5>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+};
+
+/ {
+	/* Pegel wie am Anschluss: 1 = 3,3 V. */
+	zephyr,user {
+		io-channels = <&adc 0>;
+		vcc-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		epd-cs-gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
+		epd-dc-gpios = <&gpio0 11 GPIO_ACTIVE_HIGH>;
+		/* RST schaltet auf dem HAT V4 auch Panel und Pegelwandler ein (rund 2,6 mA). */
+		epd-rst-gpios = <&gpio1 4 (GPIO_ACTIVE_HIGH | NRF_GPIO_DRIVE_H0H1)>;
+		epd-busy-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>;
+		/* nur fuer CONFIG_RAUM_SPI_SOFT, sonst gehoeren beide dem SPI */
+		epd-clk-gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
+		epd-din-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
+	};
+};

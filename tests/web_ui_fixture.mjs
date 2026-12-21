@@ -39,6 +39,7 @@ export function installOfflineTransport(w, inputState, inputSettings) {
   else if(url.startsWith('/api/zeitplan'))data={naechster:'–',slots:[]};
   else if(url.startsWith('/api/wifi'))data={ssid:'Offline preview',verbunden:true,rssi:-49,ap_ssid:'Dieselheizung',ap_pass:'test-only'};
   else if(url.startsWith('/api/mqtt'))data={uri:'mqtt://broker.test',aktiv:true,verbunden:true,user:'test'};
+  else if(url==='/api/ble')data=w.__ble||{zustand:'scannt',kopplung:{phase:'aus',rest_s:0},fuehler:[{id:'f2b64d6ec170',name:'Gartenhaus',gekoppelt:true,wird_entfernt:false,frisch:true,letzte_s:12,rssi:-71,spannung_v:3.92,akku_schwach:false}]};
   else if(url.startsWith('/api/log'))data={zeilen:[],frames:[],stand:0,ab:0};
   else if(url==='/api/c6')data={running:'2.3.0',target:'2.12.11',file:'esp-hosted-c6-2.12.11-ota.bin',size:1226704,supported:true,matched:false,busy:false,phase:'idle',result:'none'};
   else throw new Error('Unexpected offline request '+url);

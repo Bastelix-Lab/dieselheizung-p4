@@ -4,7 +4,16 @@ Das Projekt hat noch keine Versionsnummern nach festem Schema. Die Firmware zeig
 
 ## Dezember 2026
 
+- Akkuspannung des Bluetooth-Fühlers in Home Assistant: Am Gerät „Raumfühler Dieselheizung“ erscheinen **Akku** (V) und **Akku schwach**, sobald der regelnde Fühler am Akku seine Spannung gemeldet hat. Der nRF-Fühler zeigt am Akku ein Akkusymbol neben der Kennung.
+- Nach einem Neustart des nRF-Fühlers (Akku gewechselt, neue Firmware) zeigte er bis zu zehn Minuten „keine Verbindung“ und seinen Werksnamen. Jetzt springt sein Zähler beim Start, die Heizung erkennt das am nächsten Paket und schickt Name und Zustand sofort.
+- Koppeln von Bluetooth-Fühlern scheiterte am echten P4 jedes Mal, obwohl Fühler und Display denselben Code zeigten. Ursache ist ein Fehler in ESP-IDF 5.5.5: Auf dem ESP32-P4 rechnet TinyCrypt den gemeinsamen Schlüssel (DHKey) falsch, der Fühler lehnt deshalb die Prüfsumme ab. Die Firmware rechnet die Schlüssel jetzt mit mbedTLS. Wer schon eine lokale `sdkconfig` hat, muss sie einmal löschen, sonst bleibt TinyCrypt eingestellt (siehe [BUILD.md](docs/BUILD.md)). Beim Koppeln steht die Adresse von P4 und Fühler im Log.
+- nRF-Raumfühler am Aufbau in Betrieb: Display und SHT40 laufen. CS und DIN des Displays liegen jetzt auf P0.06 und P0.08, weil zwei Pads am ersten Board keine Verbindung zum Chip hatten. Ungekoppelt zeigt der Fühler seine Messwerte, unten steht „Heizung: Fühler koppeln“. Die Warnung „Akku schwach“ kommt erst unter 3,0 V, damit eine LiFePO4-Zelle nicht dauernd als schwach gilt.
+- Bluetooth-Raumfühler lassen sich am Display und auf der Webseite koppeln. Fühler und Heizung zeigen denselben Code, der an einer der beiden Stellen bestätigt wird. Entfernen geht auf der Webseite. Am 21.12. mit dem nRF-Fühler an einem P4 am Prüfstand geprüft, an der Heizung noch nicht.
+- Neuer Raumfühler mit nRF52840 ohne WLAN ([Anleitung](raumfuehler-nrf52840/README.md)). Er meldet Temperatur, Feuchte und Akkuspannung und bekommt den Zustand der Heizung per Bluetooth zurück. Noch nicht an echter Hardware geprüft.
+- Die Webseite warnt bei schwachem Akku eines Bluetooth-Fühlers.
+- Tankdialog am Display: Der Knopf „Tankkonfiguration speichern“ war unsichtbar schmal, Beschriftungen waren dunkel auf dunklem Grund.
 - WLAN-Verbindung: Die Empfangspuffer für den WLAN-Chip liegen jetzt im großen externen Speicher. Damit soll ein bekannter Fehler in ESP-Hosted 2.12.11 nicht mehr auftreten, bei dem WLAN und Bluetooth nach Tagen stehen bleiben können. Läuft an einem Gerät, der Langzeittest steht noch aus.
+- WLAN und Bluetooth fallen nicht mehr aus, wenn der Bytezähler des WLAN-Chips genau 0xFFFFF erreicht. ESP-Hosted 2.12.11 hielt diesen gültigen Wert für einen Busfehler, der Chip blieb danach stumm und die Steuerung startete neu. Der Build übernimmt dafür die Prüfung aus ESP-Hosted 2.12.12. Auf einem Testgerät nachgestellt: ohne Korrektur fällt es unter Dauerlast aus, mit Korrektur läuft es weiter.
 - Die letzten Logzeilen vor einem Neustart oder Absturz bleiben erhalten (`/api/log?was=vorher`, auch im Diagnose-ZIP).
 - Kein vorgegebenes Leergewicht mehr: Wer eine Tankwaage nutzt, muss das Leergewicht des eigenen Behälters eintragen, vorher bleibt Start gesperrt. Gespeicherte Werte bleiben beim Update erhalten.
 - Tankwaage: Das Kennwort des Geräte-Hotspots ist beim Bauen einstellbar (`TW_HEATER_AP_PASSWORD`).

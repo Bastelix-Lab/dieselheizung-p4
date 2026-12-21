@@ -174,6 +174,12 @@ eine Solltemperatur.
   Original-Bedienteil.
 - **Regelfühler:** Melden mehrere Fühler, wählt ein Antippen reihum den Fühler,
   nach dem geregelt wird.
+- **Fühler koppeln:** nimmt einen neuen Bluetooth-Raumfühler auf. Ungekoppelt
+  zeigt er seine Messwerte, unten steht „Heizung: Fühler koppeln“. Lege ihn
+  neben das Display. Danach zeigen beide
+  denselben sechsstelligen Code. Vergleiche ihn und tippe innerhalb von
+  28 Sekunden auf **Code stimmt** oder **Code stimmt nicht**. Das geht auch
+  auf der Webseite.
 - **Verbindung:** **Heim-WLAN**, **Hotspot** oder **Aus**. Wirkt nach einem
   Neustart. Bei **Aus** ist die Weboberfläche nicht mehr erreichbar, bis du
   hier wieder umschaltest.
@@ -274,6 +280,9 @@ Das Zahnrad öffnet die Einstellungen mit sechs Reitern.
 - **Frostschutz bei Fühlerausfall:** Ersatzfrequenz, mit der eine laufende
   Heizung ohne gültige Raumtemperatur weiterläuft. Das ist kein Frostschutz
   für den Raum, dafür dient die Heizautomatik.
+- **Bluetooth-Fühler:** Liste der angemeldeten Fühler mit Empfang und
+  Akkuspannung. **Fühler koppeln** nimmt einen neuen auf, der Code wird hier
+  oder am Display bestätigt. **Entfernen** meldet einen Fühler ab.
 - **Fühler benennen und einmessen:** Namen vergeben und eine Korrektur mit
   **−** und **+** einstellen. Die Korrektur wird vom Messwert abgezogen: Zeigt
   der Fühler 1,5 °C zu viel, stellst du 1,5 ein.

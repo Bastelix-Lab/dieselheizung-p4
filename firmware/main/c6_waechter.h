@@ -12,6 +12,10 @@
 // weil sie selbst vom C6 stammen. Slave 2.3.0 meldet seinen eigenen
 // Neustart nicht einmal (ESPInit-Ereignis dort auskommentiert).
 //
+// Haeufigster belegter Ausloeser mit 2.12.11 (19./20.12.2026): Der P4 hielt
+// den gueltigen Zaehlerstand 0xFFFFF fuer einen Busfehler, siehe
+// compat/patch_esp_hosted_sdio.py. Der Waechter bleibt fuer den Rest.
+//
 // Erholung: ein gewoehnlicher P4-Neustart. Er setzt die SDMMC-Einheit des P4
 // zurueck (IDF 5.5, esp_restart) und beim Hochfahren den C6 ueber EN. Ein
 // Neuaufbau von ESP-Hosted im laufenden Betrieb waere schonender, ist aber in
