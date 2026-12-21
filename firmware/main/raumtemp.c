@@ -331,6 +331,14 @@ size_t raumtemp_fuehler_liste(raumtemp_fuehler_t *liste, size_t max) {
     return n;
 }
 
+void raumtemp_fuehler_vergessen(const char *id) {
+    if (!id || !id[0]) return;
+    portENTER_CRITICAL(&s_mux);
+    for (int i = 0; i < RAUMTEMP_FUEHLER_MAX; i++)
+        if (s_fuehler[i].gueltig && strcmp(s_fuehler[i].id, id) == 0) s_fuehler[i].gueltig = false;
+    portEXIT_CRITICAL(&s_mux);
+}
+
 bool raumtemp_lokal_melden(float grad_c) {
     int16_t offset;
     portENTER_CRITICAL(&s_mux);

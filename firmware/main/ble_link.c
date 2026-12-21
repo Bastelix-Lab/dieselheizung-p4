@@ -31,7 +31,7 @@ static const char *TAG = "ble_link";
 #define ERGEBNIS_S       60
 #define STATUS_S         12
 #define AUFFRISCHEN_US   (600 * SEKUNDE)
-#define ENTFERNEN_US     (180 * SEKUNDE)
+#define ENTFERNEN_US     (1800 * SEKUNDE)                 // so lange wird die Abmeldung versucht
 
 static const ble_uuid128_t UUID_SCHLUESSEL = BLE_UUID128_INIT(FF_UUID(FF_UUID_SCHLUESSEL));
 static const ble_uuid128_t UUID_STATUS     = BLE_UUID128_INIT(FF_UUID(FF_UUID_STATUS));
@@ -413,12 +413,16 @@ static void rueck_vorbereiten(void) {
             memset(&s_rueck[i], 0, sizeof(s_rueck[i]));
             strlcpy(s_rueck[i].id, p.id, sizeof(s_rueck[i].id));
         }
+        // Die Frist beginnt, wenn die Abmeldung vorgemerkt ist, auch nach einem
+        // Neustart des P4. Eine neue Kopplung hebt sie auf.
+        if (!p.abmelden) s_rueck[i].entfernen_bis = 0;
+        else if (!s_rueck[i].entfernen_bis) s_rueck[i].entfernen_bis = jetzt + ENTFERNEN_US;
         const int64_t entfernen_bis = s_rueck[i].entfernen_bis;
         portEXIT_CRITICAL(&s_mux);
         if (!p.id[0]) continue;
 
-        if (entfernen_bis && (!p.gekoppelt || jetzt > entfernen_bis) && !atomic_load(&s_belegt)) {
-            ESP_LOGI(TAG, "%s entfernt%s", p.id, p.gekoppelt ? " (Fuehler meldete sich nicht)" : "");
+        if (entfernen_bis && jetzt > entfernen_bis && !atomic_load(&s_belegt)) {
+            ESP_LOGI(TAG, "%s entfernt, Abmeldung nicht zugestellt (Fuehler nicht erreicht)", p.id);
             if (!ble_platz_leeren(p.id)) {
                 portENTER_CRITICAL(&s_mux);
                 s_rueck[i].entfernen_bis = jetzt + 30 * SEKUNDE;
@@ -590,15 +594,12 @@ bool ble_link_sucht(void) {
 }
 
 bool ble_fuehler_entfernen(const char *id) {
-    const int64_t jetzt = esp_timer_get_time();
     for (int i = 0; id && id[0] && i < BLE_FUEHLER_MAX; i++) {
         ble_platz_t p;
         if (!ble_platz(i, &p) || strcmp(p.id, id) != 0) continue;
-        portENTER_CRITICAL(&s_mux);
-        const bool ok = strcmp(s_rueck[i].id, id) == 0;
-        if (ok) s_rueck[i].entfernen_bis = jetzt + ENTFERNEN_US;
-        portEXIT_CRITICAL(&s_mux);
-        return ok;
+        if (p.abmelden) return true;
+        // Ohne Kopplung gibt es niemanden zu benachrichtigen.
+        return p.gekoppelt ? ble_platz_abmelden(id) : ble_platz_leeren(id);
     }
     return false;
 }
@@ -638,9 +639,7 @@ void ble_link_fuehler_json(cJSON *f, int platz) {
     portENTER_CRITICAL(&s_mux);
     const int64_t ist_us = s_rueck[platz].ist_us;
     const unsigned fehlschlaege = s_rueck[platz].fehlschlaege;
-    const bool entfernen = s_rueck[platz].entfernen_bis != 0;
     portEXIT_CRITICAL(&s_mux);
-    cJSON_AddBoolToObject(f, "wird_entfernt", entfernen);
     cJSON_AddNumberToObject(f, "status_fehler", fehlschlaege);
     if (ist_us) cJSON_AddNumberToObject(f, "status_vor_s", (double)((jetzt - ist_us) / SEKUNDE));
 }

@@ -12,12 +12,16 @@ typedef struct {
     char id[RAUMTEMP_ID_MAX];
     char name[RAUMTEMP_NAME_MAX];
     bool gekoppelt;                       // per Bluetooth gekoppelt, hat Rueckkanal
+    bool abmelden;                        // entfernt, Abmeldung beim Fuehler steht aus
 } ble_platz_t;
 
 bool ble_platz(int platz, ble_platz_t *p);             // false = frei
 bool ble_platz_frei(void);
 int  ble_platz_koppeln(const ble_addr_t *adr, const uint8_t schluessel[16]);   // Platz oder -1
 bool ble_platz_leeren(const char *id);                 // auch die Bindung
+// Gekoppelten Fuehler zum Abmelden vormerken (gespeichert, uebersteht einen
+// Neustart). Ab sofort regelt er nicht mehr und steht in keiner Liste mehr.
+bool ble_platz_abmelden(const char *id);
 bool ble_empfang_bereit(void);
 void ble_scan_neu(void);
 

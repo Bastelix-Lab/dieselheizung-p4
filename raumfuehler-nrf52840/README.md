@@ -18,7 +18,7 @@ Voraussetzung ist P4-Firmware ab `2026.12.20-dev`.
 
 Der neue Fühler wird Regelfühler, wenn bisher keiner eingestellt ist oder der eingestellte seit zehn Minuten schweigt. Sonst auf **Regelfühler** umstellen. Das P4 merkt sich bis zu vier Fühler.
 
-**Entfernen:** Webseite, **Bluetooth-Fühler → Entfernen**. Der Fühler wird bei seiner nächsten Meldung abgemeldet und zeigt wieder **Heizung: Fühler koppeln**. Meldet er sich drei Minuten lang nicht, löscht ihn das P4 trotzdem. Er hält sich dann weiter für gekoppelt und muss mit `usb-entkoppeln.uf2` zurückgesetzt werden.
+**Entfernen:** Webseite, **Bluetooth-Fühler → Entfernen**. Der Fühler verschwindet sofort aus der Liste und regelt nicht mehr. Abgemeldet wird er bei seiner nächsten Meldung, also innerhalb etwa einer Minute, dann zeigt er wieder **Heizung: Fühler koppeln**. Dafür muss er in Reichweite sein. Das P4 versucht es eine halbe Stunde lang, auch über einen Neustart. Erreicht es ihn so lange nicht, löscht es ihn trotzdem. Er hält sich dann weiter für gekoppelt und muss mit `usb-entkoppeln.uf2` zurückgesetzt werden.
 
 ## Was der Fühler anzeigt
 

@@ -104,6 +104,10 @@ void raumtemp_regelfuehler_setzen(const char *id);
 // Zuletzt gesehene Fuehler fuer Anzeige und Auswahl. Rueckgabe: Anzahl.
 size_t raumtemp_fuehler_liste(raumtemp_fuehler_t *liste, size_t max);
 
+// Entfernten Fuehler aus dieser Liste streichen. Meldet er sich wieder, steht
+// er wieder darin.
+void raumtemp_fuehler_vergessen(const char *id);
+
 // --- Korrektur -------------------------------------------------------------
 // Jeder Fuehler misst ein wenig daneben, und wo er haengt, entscheidet mit:
 // ueber der Heizung ist es waermer als in Kopfhoehe. Die Korrektur wird vom

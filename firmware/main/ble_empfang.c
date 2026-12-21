@@ -52,8 +52,12 @@ typedef struct {
     // Per Bluetooth gekoppelte Fuehler: Sie haben eine statische Zufallsadresse
     // und einen Rueckkanal (ble_link.c). 0/0 = per WLAN angemeldeter C3.
     uint8_t adr_typ;
-    uint8_t gekoppelt;
+    uint8_t gekoppelt;                // GEKOPPELT, dazu ABMELDEN
 } anmeldung_t;
+// ABMELDEN: entfernt, aber der Fuehler weiss es noch nicht. Gibt es nur
+// zusammen mit GEKOPPELT; aeltere Fassungen lesen den Wert als gekoppelt.
+#define GEKOPPELT 1u
+#define ABMELDEN  2u
 
 typedef struct {
     uint8_t     version;
@@ -269,7 +273,7 @@ static ble_addr_t adresse(const anmeldung_t *a) {
 }
 
 int ble_platz_koppeln(const ble_addr_t *adr, const uint8_t schluessel[16]) {
-    anmeldung_t neu = { .adr_typ = adr->type, .gekoppelt = 1 };
+    anmeldung_t neu = { .adr_typ = adr->type, .gekoppelt = GEKOPPELT };   // eine neue Kopplung hebt ABMELDEN auf
     for (int i = 0; i < BTHOME_MAC_LEN; i++) neu.mac[i] = adr->val[BTHOME_MAC_LEN - 1 - i];
     memcpy(neu.schluessel, schluessel, sizeof(neu.schluessel));
     bthome_hex_schreiben(neu.mac, sizeof(neu.mac), neu.id, sizeof(neu.id));
@@ -286,7 +290,8 @@ bool ble_platz(int platz, ble_platz_t *p) {
     const anmeldung_t *a = &s_speicher.a[platz];
     strlcpy(p->id, a->id, sizeof(p->id));
     strlcpy(p->name, a->name, sizeof(p->name));
-    p->gekoppelt = a->gekoppelt;
+    p->gekoppelt = a->gekoppelt & GEKOPPELT;
+    p->abmelden = a->gekoppelt & ABMELDEN;
     portEXIT_CRITICAL(&s_mux);
     return p->id[0] != '\0';
 }
@@ -378,7 +383,7 @@ static void weiterreichen(void) {
             strlcpy(id, s_speicher.a[i].id, sizeof(id));
             strlcpy(name, s_speicher.a[i].name, sizeof(name));
             w = s_stat[i].werte;
-            los = true;
+            los = !(s_speicher.a[i].gekoppelt & ABMELDEN);     // entfernt: regelt nicht mehr
         }
         portEXIT_CRITICAL(&s_mux);
         if (!los) continue;
@@ -465,6 +470,14 @@ void ble_scan_neu(void) { atomic_store(&s_neu_starten, true); }
 
 // Loescht Anmeldung und Bindung. War er der Regelfuehler, gilt wieder der
 // naechste Melder.
+// Regelt nicht mehr und steht nicht mehr zur Auswahl.
+static void aus_regelung_nehmen(const char *id) {
+    char regel[RAUMTEMP_ID_MAX];
+    raumtemp_regelfuehler(regel, sizeof(regel));
+    if (strcmp(regel, id) == 0) raumtemp_regelfuehler_setzen("");
+    raumtemp_fuehler_vergessen(id);
+}
+
 bool ble_platz_leeren(const char *id) {
     if (!s_schreibsperre) return false;
     ble_addr_t adr = { 0 };
@@ -483,10 +496,25 @@ bool ble_platz_leeren(const char *id) {
     xSemaphoreGive(s_schreibsperre);
     if (!ok) return false;
     if (gekoppelt) ble_store_util_delete_peer(&adr);
-    char regel[RAUMTEMP_ID_MAX];
-    raumtemp_regelfuehler(regel, sizeof(regel));
-    if (strcmp(regel, id) == 0) raumtemp_regelfuehler_setzen("");
+    aus_regelung_nehmen(id);
     return true;
+}
+
+bool ble_platz_abmelden(const char *id) {
+    if (!s_schreibsperre || !id || !id[0]) return false;
+    bool ok = false;
+    xSemaphoreTake(s_schreibsperre, portMAX_DELAY);
+    speicher_t s = speicher_kopie();
+    for (int i = 0; i < BLE_FUEHLER_MAX; i++) {
+        if (!s.a[i].id[0] || strcmp(s.a[i].id, id) != 0 || !(s.a[i].gekoppelt & GEKOPPELT)) continue;
+        s.a[i].gekoppelt |= ABMELDEN;
+        ok = speicher_uebernehmen(&s) == ESP_OK;
+        break;
+    }
+    memset(&s, 0, sizeof(s));
+    xSemaphoreGive(s_schreibsperre);
+    if (ok) aus_regelung_nehmen(id);
+    return ok;
 }
 
 static void bei_sync(void) {
@@ -698,7 +726,8 @@ void ble_empfang_json(cJSON *o) {
         uint8_t mac[BTHOME_MAC_LEN];
         statistik_t s;
         portENTER_CRITICAL(&s_mux);
-        const bool gekoppelt = s_speicher.a[i].gekoppelt;
+        const bool gekoppelt = s_speicher.a[i].gekoppelt & GEKOPPELT;
+        const bool abmelden = s_speicher.a[i].gekoppelt & ABMELDEN;
         strlcpy(id, s_speicher.a[i].id, sizeof(id));
         memcpy(mac, s_speicher.a[i].mac, sizeof(mac));
         s = s_stat[i];
@@ -717,6 +746,7 @@ void ble_empfang_json(cJSON *o) {
         bthome_hex_schreiben(mac, sizeof(mac), adr, sizeof(adr));
         cJSON_AddStringToObject(f, "ble", adr);
         cJSON_AddBoolToObject(f, "gekoppelt", gekoppelt);
+        cJSON_AddBoolToObject(f, "wird_entfernt", abmelden);
         ble_link_fuehler_json(f, i);
         cJSON_AddNumberToObject(f, "empfangen", s.empfangen);
         cJSON_AddNumberToObject(f, "meldungen", s.folge.meldungen);

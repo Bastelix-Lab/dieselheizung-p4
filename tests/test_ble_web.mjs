@@ -69,9 +69,11 @@ assert.match($('bleListe').textContent,/Gartenhaus.*zuletzt vor 12 s · -71 dBm 
 const n=bleAnfragen().length;
 w.confirm=()=>false;$('bleListe').querySelector('button').click();await settle();assert.equal(bleAnfragen().length,n);
 let frage='';w.confirm=t=>{frage=t;return true;};
+// Die Antwort meldet ihn als entfernt: sofort weg aus der Liste, die
+// Abmeldung beim Fühler läuft im Hintergrund.
 phase({phase:'aus'},[{...fuehler[0],wird_entfernt:true}]);$('bleListe').querySelector('button').click();await settle();
 assert.match(frage,/Gartenhaus · f2b64d6ec170/);assert.equal(bleAnfragen().at(-1).body,'entfernen f2b64d6ec170');
-assert($('bleListe').querySelector('button').disabled);
+assert.equal($('bleListe').children.length,0);assert.doesNotMatch($('bleListe').textContent,/Gartenhaus/);
 
 // Anderer Reiter oder geschlossen: keine weitere Abfrage
 w.setupTabZeigen('wartung');await settle();assert.equal(poll().filter(([,t])=>String(t.f).includes('/api/ble')).length,0);

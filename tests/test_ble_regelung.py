@@ -13,6 +13,9 @@ quelle = (repo / 'firmware/main/ble_empfang.c').read_text(encoding='utf-8')
 a = quelle.index('static const char *TAG = "ble";')
 b = quelle.index('static int gap_ereignis(')
 ausschnitt = quelle[a:b]
+# Entfernen und Abmelden (liegen hinter dem GAP-Teil)
+c = quelle.index('static void aus_regelung_nehmen(')
+ausschnitt_entfernen = quelle[c:quelle.index('static void bei_sync(')]
 
 web = (repo / 'firmware/main/webserver.c').read_text(encoding='utf-8')
 h = web.index('static esp_err_t api_raumtemp_get(')
@@ -98,12 +101,17 @@ bool raumtemp_extern_melden(float g, const char *name, const char *id) {
 }
 bool raumtemp_feuchte_melden(float p) { feuchte_meldungen++; zuletzt_feuchte = p; return true; }
 void mqtt_raumsensor_gesehen(void) { mqtt_gesehen++; }
+static char regel_stub[32], vergessen_id[32]; static int bindungen_geloescht;
+void raumtemp_regelfuehler(char *id, size_t len) { strlcpy(id, regel_stub, len); }
+void raumtemp_regelfuehler_setzen(const char *id) { strlcpy(regel_stub, id ? id : "", sizeof(regel_stub)); }
+void raumtemp_fuehler_vergessen(const char *id) { strlcpy(vergessen_id, id, sizeof(vergessen_id)); }
+int ble_store_util_delete_peer(const ble_addr_t *a) { (void)a; bindungen_geloescht++; return 0; }
 static raumtemp_fuehler_t liste[RAUMTEMP_FUEHLER_MAX]; static size_t liste_n;
 size_t raumtemp_fuehler_liste(raumtemp_fuehler_t *l, size_t max) {
     size_t n = liste_n < max ? liste_n : max; memcpy(l, liste, n * sizeof(*l)); return n;
 }
 
-''' + ausschnitt + r'''
+''' + ausschnitt + ausschnitt_entfernen + r'''
 
 static const uint8_t MAC[6] = {0xaa,0xbb,0xcc,0x00,0xa1,0xb2};
 static const uint8_t KEY[16] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
@@ -287,6 +295,25 @@ int main(void) {
     const uint8_t KEY3[16] = {7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7};
     PRUEFE(ble_platz_koppeln(&nrf, KEY3) == nrf_platz && memcmp(s_speicher.a[nrf_platz].schluessel, KEY3, 16) == 0,
            "neue Kopplung ersetzt die alte auf demselben Platz");
+
+    // Entfernen: sofort aus Regelung und Auswahl, die Abmeldung ist gespeichert
+    raumtemp_regelfuehler_setzen("f2b64d6ec170");
+    const int schreib_ab = nvs_schreibvorgaenge, geloescht = bindungen_geloescht;
+    ble_platz_t pl;
+    PRUEFE(ble_platz_abmelden("f2b64d6ec170") && nvs_schreibvorgaenge == schreib_ab + 1, "Abmeldung gespeichert");
+    PRUEFE(ble_platz(nrf_platz, &pl) && pl.gekoppelt && pl.abmelden && bindungen_geloescht == geloescht,
+           "bleibt gekoppelt, bis der Fuehler Bescheid weiss");
+    PRUEFE(!regel_stub[0] && strcmp(vergessen_id, "f2b64d6ec170") == 0, "regelt sofort nicht mehr und steht nicht mehr zur Wahl");
+    speicher_laden();
+    PRUEFE(ble_platz(nrf_platz, &pl) && pl.abmelden, "Abmeldung uebersteht den Neustart");
+    weiterreichen();                     // Ausstehendes vom C3 oben zuerst
+    const int m = meldungen;
+    PRUEFE(senden_von(&nrf, NRF, KEY3, 300, 18.0f, 50.0f) == nrf_platz, "Paket loest weiter die Abmeldung aus");
+    weiterreichen();
+    PRUEFE(meldungen == m, "Werte gehen nicht mehr in die Regelung");
+    PRUEFE(!ble_platz_abmelden("aabbcc00a1b0"), "ungekoppelter Fuehler wird nicht vorgemerkt");
+    PRUEFE(ble_platz_koppeln(&nrf, KEY3) == nrf_platz && ble_platz(nrf_platz, &pl) && pl.gekoppelt && !pl.abmelden,
+           "neue Kopplung hebt die Abmeldung auf");
 
     // Alle Plaetze belegt
     for (int i = 2; i < BLE_FUEHLER_MAX; i++) {

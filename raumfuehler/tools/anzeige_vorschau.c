@@ -114,6 +114,11 @@ int main(int argc, char **argv) {
         { "10-nur-ble-ohne-heizung", { .grad = 21.6f, .feuchte = 46.0f,
                                        .name = "Gartenhaus", .id = "f2b64d6ec170",
                                        .nur_ble = true, .akku_zeigen = true, .akku_balken = 1 } },
+        // Steuerung erreicht, die Heizung am Bus schweigt.
+        { "10b-heizung-schweigt", { .grad = 23.1f, .feuchte = 44.0f,
+                                   .name = "Gartenhaus", .id = "f2b64d6ec170",
+                                   .verbunden = true, .regelt_uns = true, .per_ble = true,
+                                   .nur_ble = true, .akku_zeigen = true, .akku_balken = 3 } },
         // Ungekoppelt: Messwerte wie immer, unten der Hinweis zum Koppeln.
         { "11-ungekoppelt", { .grad = 24.3f, .feuchte = 42.0f,
                               .name = "Raumfühler c170", .id = "f2b64d6ec170",

@@ -147,16 +147,15 @@ static void messwert_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
 // sondern der Grund — das ist die Zeile, an der man ablesen soll, ob
 // das Geraet noch tut, wofuer es da ist.
 static void heizung_zeichnen(zeichenflaeche_t *zf, const anzeige_daten_t *d) {
-    if (d->ungekoppelt) {
-        zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, "nicht gekoppelt", true);
-        return;
-    }
-    if (!d->verbunden) {
-        zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, "keine Verbindung", true);
-        return;
-    }
-    if (!d->zustand_gueltig) {
-        zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, "Heizung antwortet nicht", true);
+    // Die mittlere Schrift fasst nur rund 16 Zeichen. Die Fusszeile erklaert.
+    const char *hinweis = d->ungekoppelt ? "nicht gekoppelt"
+                        : !d->verbunden ? "keine Verbindung"
+                        : !d->zustand_gueltig ? "keine Antwort" : NULL;
+    if (hinweis) {
+        char zeile[24];
+        snprintf(zeile, sizeof(zeile), "%s", hinweis);
+        zf_text_kuerzen(&schrift_mittel, zeile, sizeof(zeile), RAND_RECHTS - RAND_LINKS);
+        zf_text(zf, &schrift_mittel, RAND_LINKS, HEIZUNG_Y, zeile, true);
         return;
     }
 
@@ -198,6 +197,8 @@ static const char *fusstext(const anzeige_daten_t *d, char *puffer, size_t len) 
     if (d->ungekoppelt)  return "Heizung: Fühler koppeln";
     if (!d->verbunden)   return d->nur_ble ? "Heizung meldet sich nicht"
                                            : "Hotspot der Heizung nicht gefunden";
+    // Die Steuerung ist erreichbar, aber die Heizung am Bus schweigt.
+    if (!d->zustand_gueltig) return "Heizung antwortet nicht";
 
     if (d->zustand_gueltig && d->fehler != 0) {
         snprintf(puffer, len, "Störung E-%02d", d->fehler);

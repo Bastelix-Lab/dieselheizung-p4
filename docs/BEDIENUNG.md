@@ -282,7 +282,9 @@ Das Zahnrad öffnet die Einstellungen mit sechs Reitern.
   für den Raum, dafür dient die Heizautomatik.
 - **Bluetooth-Fühler:** Liste der angemeldeten Fühler mit Empfang und
   Akkuspannung. **Fühler koppeln** nimmt einen neuen auf, der Code wird hier
-  oder am Display bestätigt. **Entfernen** meldet einen Fühler ab.
+  oder am Display bestätigt. **Entfernen** nimmt einen Fühler sofort aus der
+  Liste. Er selbst erfährt es bei seiner nächsten Meldung, also innerhalb
+  etwa einer Minute, wenn er in Reichweite ist.
 - **Fühler benennen und einmessen:** Namen vergeben und eine Korrektur mit
   **−** und **+** einstellen. Die Korrektur wird vom Messwert abgezogen: Zeigt
   der Fühler 1,5 °C zu viel, stellst du 1,5 ein.

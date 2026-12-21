@@ -839,7 +839,6 @@ const I18N_EN = {
   "Fertig": "Done",
   "Diesen Fühler entfernen?": "Remove this sensor?",
   "Entfernen": "Remove",
-  "Wird entfernt …": "Removing ...",
   "seit dem Start nicht gehört": "not heard since startup",
   "zuletzt vor ": "last seen ",
   "Akku schwach, bitte laden": "Battery low, please charge",
@@ -2339,12 +2338,13 @@ function bleZeichnen(){
     : k.phase==="fertig" ? "Fertig" : "Fühler koppeln"));
   const liste=$("bleListe");
   uiSet(liste,"innerHTML",()=>"");
-  (ble?.fuehler||[]).forEach(f=>{
+  // Entfernte stehen nicht mehr da; die Abmeldung beim Fühler läuft im Hintergrund.
+  (ble?.fuehler||[]).filter(f=>!f.wird_entfernt).forEach(f=>{
     const g=document.createElement("div"); g.className="fgruppe";
     const r=document.createElement("div"); r.className="srow";
     const n=document.createElement("strong"); uiSet(n,"textContent",()=>f.name);
-    const b=document.createElement("button"); b.className="chip"; b.disabled=f.wird_entfernt;
-    uiSet(b,"textContent",()=>tr(f.wird_entfernt ? "Wird entfernt …" : "Entfernen"));
+    const b=document.createElement("button"); b.className="chip";
+    uiSet(b,"textContent",()=>tr("Entfernen"));
     b.onclick=()=>bleEntfernen(f);
     r.append(n,b);
     const h=document.createElement("p"); h.className="hint"+(f.akku_schwach || !f.frisch ? " warn" : "");

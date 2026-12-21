@@ -40,6 +40,8 @@ void kopplung_starten(void);              // Hinderungsgruende stehen danach in 
 bool kopplung_antworten(uint32_t code, bool stimmt);   // false: dieser Code steht nicht an
 void kopplung_beenden(void);              // abbrechen oder Ergebnis wegraeumen
 
-// Meldet den Fuehler bei seiner naechsten Meldung ab und loescht ihn danach.
-// Meldet er sich drei Minuten lang nicht, loescht ihn das P4 trotzdem.
+// Entfernt den Fuehler sofort aus Regelung und Listen. Ein gekoppelter wird
+// bei seiner naechsten Meldung abgemeldet (er ist nur dann erreichbar) und
+// danach geloescht. Gelingt das eine halbe Stunde lang nicht, loescht ihn das
+// P4 trotzdem; der Fuehler haelt sich dann weiter fuer gekoppelt.
 bool ble_fuehler_entfernen(const char *id);

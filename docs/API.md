@@ -318,7 +318,7 @@ Ein Fühler sollte erst nach `"ble_empfang": true` auf BLE umschalten und bei `f
 
 `GET /api/ble` liefert `zustand` (`aus`, `startet`, `bereit`, `scannt`, `fehler`), `fehler`, `regelt` (`true`), `frisch_s` (150), `scan` mit `intervall_ms` und `fenster_ms`, `ereignisse` (alle empfangenen Advertisings angemeldeter Adressen), `fremde` und die Liste `fuehler`. Je Fühler stehen dort `id`, `name`, `ble`, `empfangen`, `meldungen` (neue Zählerstände), `kopien`, `verpasst`, `spruenge` (Zählersprung nach einem Kaltstart des Fühlers), `veraltet`, `mic_fehler`, `format_fehler`, `weitergegeben` (in die Raumtemperatur übernommene Meldungen), `frisch`, `rssi`, `rssi_min`, `rssi_max` und nach dem ersten gültigen Paket `letzte_s`, `zaehler`, `grad`, `feuchte`, `spannung_v` und `akku_schwach` (unter 3,0 V).
 
-Per Bluetooth gekoppelte Fühler haben `gekoppelt: true`. Für sie gelten zusätzlich `status_vor_s` (Sekunden seit der letzten Rückmeldung an den Fühler), `status_fehler` (Fehlversuche in Folge) und `wird_entfernt`.
+Per Bluetooth gekoppelte Fühler haben `gekoppelt: true`. Für sie gelten zusätzlich `status_vor_s` (Sekunden seit der letzten Rückmeldung an den Fühler), `status_fehler` (Fehlversuche in Folge) und `wird_entfernt` (entfernt, die Abmeldung beim Fühler steht noch aus; die Webseite blendet ihn dann aus).
 
 `kopplung` enthält `phase` (`aus`, `sucht`, `verbindet`, `code`, `prueft`, `fertig`, `fehler`) und `rest_s`, in der Phase `code` zusätzlich `code` als Text mit sechs Ziffern, bei `fehler` `text` (deutsch) und bei `fertig` `name`.
 
@@ -334,7 +334,7 @@ Der Rumpf ist genau ein Befehl:
 | `ja 123456` | Der angezeigte Code stimmt mit dem des Fühlers überein |
 | `nein 123456` | Er stimmt nicht überein |
 | `ende` | Kopplung abbrechen oder Ergebnis wegräumen |
-| `entfernen <id>` | Fühler abmelden und löschen |
+| `entfernen <id>` | Fühler sofort aus Regelung und Auswahl nehmen. Ein gekoppelter wird bei seiner nächsten Meldung abgemeldet und dann gelöscht, längstens nach 30 Minuten auch ohne Abmeldung |
 
 Die Antwort ist der Stand wie bei `GET /api/ble` mit `ok`. HTTP 409 heißt, dass dieser Code nicht mehr ansteht oder die `id` unbekannt ist, HTTP 400, dass der Befehl unvollständig oder unbekannt ist. Ob die Suche möglich war, steht in `kopplung`. Der Code gehört zur Antwort, damit eine veraltete Seite keinen neuen bestätigt. Er muss mit der Anzeige des Fühlers verglichen werden; ein Skript, das ihn ungesehen bestätigt, hebelt die Prüfung aus.
 

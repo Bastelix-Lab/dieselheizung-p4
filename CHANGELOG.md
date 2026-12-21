@@ -4,6 +4,8 @@ Das Projekt hat noch keine Versionsnummern nach festem Schema. Die Firmware zeig
 
 ## Dezember 2026
 
+- Bluetooth-Fühler entfernen wirkt sofort: Er verschwindet aus der Liste und aus der Auswahl des Regelfühlers. Die Abmeldung beim Fühler läuft im Hintergrund bei seiner nächsten Meldung, das P4 versucht es eine halbe Stunde lang, auch über einen Neustart. Bisher gab es nach drei Minuten auf, auch wenn nur eine Verbindung danebenging.
+- nRF-Fühler: „Heizung antwortet nicht“ lief in der großen Zeile über den Rand. Jetzt steht dort „keine Antwort“, die Fußzeile sagt „Heizung antwortet nicht“ statt „verbunden per Bluetooth“.
 - Akkuspannung des Bluetooth-Fühlers in Home Assistant: Am Gerät „Raumfühler Dieselheizung“ erscheinen **Akku** (V) und **Akku schwach**, sobald der regelnde Fühler am Akku seine Spannung gemeldet hat. Der nRF-Fühler zeigt am Akku ein Akkusymbol neben der Kennung.
 - Nach einem Neustart des nRF-Fühlers (Akku gewechselt, neue Firmware) zeigte er bis zu zehn Minuten „keine Verbindung“ und seinen Werksnamen. Jetzt springt sein Zähler beim Start, die Heizung erkennt das am nächsten Paket und schickt Name und Zustand sofort.
 - Koppeln von Bluetooth-Fühlern scheiterte am echten P4 jedes Mal, obwohl Fühler und Display denselben Code zeigten. Ursache ist ein Fehler in ESP-IDF 5.5.5: Auf dem ESP32-P4 rechnet TinyCrypt den gemeinsamen Schlüssel (DHKey) falsch, der Fühler lehnt deshalb die Prüfsumme ab. Die Firmware rechnet die Schlüssel jetzt mit mbedTLS. Wer schon eine lokale `sdkconfig` hat, muss sie einmal löschen, sonst bleibt TinyCrypt eingestellt (siehe [BUILD.md](docs/BUILD.md)). Beim Koppeln steht die Adresse von P4 und Fühler im Log.
