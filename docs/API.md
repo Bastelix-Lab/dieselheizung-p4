@@ -322,7 +322,7 @@ Per Bluetooth gekoppelte Fühler haben `gekoppelt: true`. Für sie gelten zusät
 
 `kopplung` enthält `phase` (`aus`, `sucht`, `verbindet`, `code`, `prueft`, `fertig`, `fehler`) und `rest_s`, in der Phase `code` zusätzlich `code` als Text mit sechs Ziffern, bei `fehler` `text` (deutsch) und bei `fertig` `name`.
 
-Gescannt wird passiv und nur nach angemeldeten Adressen, 40 ms von 160 ms. Nur während der Suche nach einem neuen Fühler ist der Scan offen, höchstens eine Minute. Die Abfrage selbst löst nichts aus.
+Gescannt wird passiv und nur nach angemeldeten Adressen, 120 ms von 160 ms. Nur während der Suche nach einem neuen Fühler ist der Scan offen, höchstens eine Minute. Die Abfrage selbst löst nichts aus.
 
 ### Koppeln und entfernen: `POST /api/ble`
 

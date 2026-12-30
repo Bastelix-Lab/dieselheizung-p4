@@ -5,7 +5,7 @@ Nachfolger des [ESP32-C3-Raumfühlers](../raumfuehler/README.md). SHT40 und Wave
 - **Fühler → Heizung:** jede Minute Temperatur, Feuchte und Akkuspannung, verschlüsselt als BTHome v2.
 - **Heizung → Fühler:** Solltemperatur, Laufzustand, Fehlercode, Fühlername und ob nach diesem Fühler geregelt wird. Das steht auf dem E-Paper.
 
-**Stand 21.12.2026:** Der Fühler läuft am Aufbau: Display und SHT40 arbeiten, Koppeln, Messwerte, Rückweg und Umbenennen sind an einem P4 am Prüfstand geprüft. Kopplung und Messwerte überstehen einen Neustart beider Seiten. Offen sind Akkumessung, Reichweite, Stromaufnahme und der Betrieb an der Heizung.
+**Stand 30.12.2026:** Der Fühler ist seit dem 23.12. an der Heizung gekoppelt und regelt sie, versorgt aus einer LiFePO4-Zelle. In dieser Woche kamen rund 60 % der Minutenmeldungen an (Signal um −70 dBm). Fehlen Meldungen länger als zehn Minuten, regelt der Sensor im Bedienteil weiter. Das kam dreimal vor und dauerte jeweils höchstens vier Minuten. Offen sind die Ursache der Verluste, die Reichweite und die Akkulaufzeit.
 
 ## Koppeln
 

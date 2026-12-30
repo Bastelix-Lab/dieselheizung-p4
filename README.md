@@ -60,7 +60,7 @@ idf.py -p /dev/ttyACM0 flash monitor                               # Heizung dab
 - Verbrauchsschätzung je Heizungszyklus und geführter Tankvorrat, manuell oder mit Waage. Unter 5 % Tankinhalt sind neue Starts gesperrt.
 - Sensor im Gerät (SHT3x oder SHT4x) für Temperatur und Luftfeuchte.
 - Diagnose mit Protokoll und Busmitschnitt als ZIP, Firmware-Update über WLAN im Heizungsstillstand mit Rückfall auf die vorige Fassung.
-- Optional: [Funk-Raumfühler](raumfuehler/README.md) mit ESP32-C3, SHT40 und E-Paper, der per Bluetooth meldet.
+- Optional: Funk-Raumfühler mit SHT40 und E-Paper, der per Bluetooth meldet, mit [nRF52840](raumfuehler-nrf52840/README.md) (nur Bluetooth) oder [ESP32-C3](raumfuehler/README.md).
 - Optional: [Tankwaage](tankwaage/README.md) mit ESP8266 und HX711.
 
 Weitere Ansichten: [Display- und Webansichten](docs/SCREENSHOTS.md) · [Fotos des Original-Bedienteils](docs/HARDWARE_PHOTOS.md)
@@ -84,7 +84,7 @@ Das Guition-Board verwendet andere Pins als ähnlich aussehende Waveshare-Boards
 firmware/         ESP-IDF-Firmware für das Bedienteil (ESP32-P4)
 c6-wlan/          Firmware-Update für den WLAN-Chip des Boards (ESP32-C6)
 raumfuehler/      optionaler Funk-Raumfühler (ESP32-C3)
-raumfuehler-nrf52840/  Funk-Raumfühler nur mit Bluetooth (nRF52840), noch nicht an Hardware geprüft
+raumfuehler-nrf52840/  Funk-Raumfühler nur mit Bluetooth (nRF52840)
 tankwaage/        optionale Tankwaage (ESP8266, HX711)
 esphome/          Sniffer und Heizungs-Emulator zum Prüfen des Protokolls
 emulator/         einfaches Heizungsmodell für Emulator und Tests

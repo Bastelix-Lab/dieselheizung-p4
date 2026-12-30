@@ -60,7 +60,7 @@ idf.py -p /dev/ttyACM0 flash monitor                               # heater not 
 - Fuel consumption estimate per heater cycle and a tracked tank level, manual or with a scale. Below 5 % tank level new starts are blocked.
 - On-board sensor (SHT3x or SHT4x) for temperature and humidity.
 - Diagnostics with log and bus capture as a ZIP, firmware update over Wi-Fi while the heater is stopped, with fallback to the previous version.
-- Optional: [wireless room sensor](raumfuehler/README.md) with ESP32-C3, SHT40 and e-paper, reporting over Bluetooth.
+- Optional: wireless room sensor with SHT40 and e-paper, reporting over Bluetooth, based on the [nRF52840](raumfuehler-nrf52840/README.md) (Bluetooth only) or the [ESP32-C3](raumfuehler/README.md).
 - Optional: [tank scale](tankwaage/README.md) with ESP8266 and HX711.
 
 More views: [display and web screenshots](docs/SCREENSHOTS.md) · [photos of the original controller](docs/HARDWARE_PHOTOS.md)
@@ -84,7 +84,7 @@ The Guition board uses different pins from similar-looking Waveshare boards. The
 firmware/         ESP-IDF firmware for the controller (ESP32-P4)
 c6-wlan/          firmware update for the board's Wi-Fi chip (ESP32-C6)
 raumfuehler/      optional wireless room sensor (ESP32-C3)
-raumfuehler-nrf52840/  Bluetooth-only room sensor (nRF52840), not yet verified on hardware
+raumfuehler-nrf52840/  Bluetooth-only room sensor (nRF52840)
 tankwaage/        optional tank scale (ESP8266, HX711)
 esphome/          sniffer and heater emulator for checking the protocol
 emulator/         simple heater model for the emulator and the tests

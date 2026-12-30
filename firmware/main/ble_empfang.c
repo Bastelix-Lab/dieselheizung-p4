@@ -27,13 +27,12 @@ static const char *TAG = "ble";
 #define NVS_SCHLUESSEL "fuehler"
 #define SPEICHER_VERSION 3              // 2 = mit gemeldetem Namen, 3 = mit Kopplung
 
-// Passiver Scan: 40 ms von 160 ms (25 %). Der Fuehler sendet jede Meldung
-// rund 300 ms lang alle 20 ms; selbst bei diesem Anteil faellt eine ganze
-// Meldung nur aus, wenn alle ~15 Ereignisse daneben liegen. Mehr Scanzeit
-// nimmt dem WLAN im C6 Sendezeit weg, weniger kostet Treffer — Stufe 1 soll
-// genau das am echten Geraet zeigen.
+// Passiver Scan: 120 ms von 160 ms (75 %). Mit 40 ms kamen vom nRF-Fuehler im
+// Gartenhaus am 23.12.2026 nur 9 von 37 Meldungen an, trotz -52 dBm und ohne
+// eine einzige Wiederholung (C3-Fuehler vorher: rund 8 % Verlust). Der Rest
+// bleibt dem WLAN, mit dem sich das BLE im C6 die Antenne teilt.
 #define SCAN_INTERVALL_MS   160
-#define SCAN_FENSTER_MS      40
+#define SCAN_FENSTER_MS     120
 // Beim Koppeln hoert der P4 hoechstens eine Minute lang alles mit, dafuer dichter.
 #define SUCH_INTERVALL_MS   100
 #define SUCH_FENSTER_MS      60
